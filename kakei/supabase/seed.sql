@@ -1,0 +1,2 @@
+-- Seed data belongs here. Keep it empty for now: accounts and categories are
+-- created by each user from the app.
