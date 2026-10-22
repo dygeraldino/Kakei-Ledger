@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const accountKindSchema = z.enum(["bank", "cash", "wallet"]);
+import { accountKinds } from "@/lib/domain/types";
+
+export const accountKindSchema = z.enum(accountKinds);
 
 export const accountInputSchema = z.object({
   name: z

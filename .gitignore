@@ -16,6 +16,8 @@
 # OpenCode, Codex, Cursor, Copilot, Gemini CLI and many others). Ignored here
 # because they are local-only in this project.
 .agents/
+.impeccable/
+.playwright-mcp/
 
 # OpenAI Codex
 # AGENTS.md
@@ -32,7 +34,7 @@
 .claude/*.local.json
 .claude/**/*.log
 CLAUDE.local.md
-# .claude/
+.claude/
 
 # Gemini CLI
 gemini-debug.log
@@ -73,3 +75,6 @@ gemini-debug.log
 # Replit AI Development
 # .replit
 # replit.nix
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+.playwright/

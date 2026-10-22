@@ -1,19 +1,61 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { AccountBalance, AccountKind } from "@/lib/domain/types";
 import { accountInputSchema, type AccountInput } from "@/lib/schemas/account";
 import type { Database } from "@/lib/supabase/database.types";
 
 type Client = SupabaseClient<Database>;
 
-/** Accounts with their derived balance, ready for the dashboard. */
-export async function listAccountBalances(client: Client) {
-  const { data, error } = await client
+/**
+ * Accounts with their derived balance and notes. The balance view carries the
+ * amount; the accounts table carries the optional notes edited by the user.
+ *
+ * Archived accounts are excluded by default. Pass includeArchived when the
+ * caller also needs to name old movements (the dashboard and the ledger).
+ */
+export async function listAccounts(
+  client: Client,
+  options: { includeArchived?: boolean } = {},
+): Promise<AccountBalance[]> {
+  let balancesQuery = client
     .from("account_balances")
-    .select("account_id, name, kind, currency, balance")
+    .select("account_id, name, kind, currency, balance, archived_at")
     .order("name", { ascending: true });
 
-  if (error) throw error;
-  return data;
+  let accountsQuery = client.from("accounts").select("id, notes");
+
+  if (!options.includeArchived) {
+    balancesQuery = balancesQuery.is("archived_at", null);
+    accountsQuery = accountsQuery.is("archived_at", null);
+  }
+
+  const [balances, accounts] = await Promise.all([
+    balancesQuery,
+    accountsQuery,
+  ]);
+
+  if (balances.error) throw balances.error;
+  if (accounts.error) throw accounts.error;
+
+  const notesById = new Map(
+    (accounts.data ?? []).map((account) => [account.id, account.notes]),
+  );
+
+  return (balances.data ?? []).flatMap((row) => {
+    if (!row.account_id || !row.name || !row.kind) return [];
+
+    return [
+      {
+        id: row.account_id,
+        name: row.name,
+        kind: row.kind as AccountKind,
+        currency: row.currency ?? "COP",
+        balance: Number(row.balance ?? 0),
+        notes: notesById.get(row.account_id) ?? null,
+        archivedAt: row.archived_at,
+      },
+    ];
+  });
 }
 
 export async function createAccount(client: Client, input: AccountInput) {
@@ -31,4 +73,16 @@ export async function createAccount(client: Client, input: AccountInput) {
 
   if (error) throw error;
   return data;
+}
+
+/**
+ * Closes an account. The Postgres function refuses to archive an account whose
+ * derived balance is not exactly zero, so the ledger never loses money.
+ */
+export async function archiveAccount(client: Client, accountId: string) {
+  const { error } = await client.rpc("archive_account", {
+    p_account_id: accountId,
+  });
+
+  if (error) throw error;
 }

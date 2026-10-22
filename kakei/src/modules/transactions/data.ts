@@ -1,5 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type {
+  MonthlySummary,
+  TransactionRow,
+  TransactionTag,
+  TransactionType,
+} from "@/lib/domain/types";
+import { EMPTY_MONTHLY_SUMMARY } from "@/lib/domain/types";
 import {
   transactionInputSchema,
   type TransactionInput,
@@ -9,21 +16,127 @@ import type { Database } from "@/lib/supabase/database.types";
 type Client = SupabaseClient<Database>;
 
 const transactionColumns =
-  "id, type, amount, occurred_on, note, account_id, counterpart_account_id, category_id, created_at";
+  "id, type, amount, occurred_on, note, account_id, counterpart_account_id, category_id";
+
+type TransactionRecord = Pick<
+  Database["public"]["Tables"]["transactions"]["Row"],
+  | "id"
+  | "type"
+  | "amount"
+  | "occurred_on"
+  | "note"
+  | "account_id"
+  | "counterpart_account_id"
+  | "category_id"
+>;
+
+function mapTransaction(
+  row: TransactionRecord,
+  tags: TransactionTag[] = [],
+): TransactionRow {
+  return {
+    id: row.id,
+    type: row.type as TransactionType,
+    amount: Number(row.amount),
+    occurredOn: row.occurred_on,
+    note: row.note,
+    accountId: row.account_id,
+    counterpartAccountId: row.counterpart_account_id,
+    categoryId: row.category_id,
+    tags,
+  };
+}
+
+/**
+ * One extra round trip for links and one for names, instead of embedding a
+ * composite-FK relationship. Archived tags are included on purpose: history
+ * must keep showing the tag it was recorded with.
+ */
+async function loadTagsByTransaction(
+  client: Client,
+  transactionIds: string[],
+): Promise<Map<string, TransactionTag[]>> {
+  const tagsByTransaction = new Map<string, TransactionTag[]>();
+  if (transactionIds.length === 0) return tagsByTransaction;
+
+  const [links, tags] = await Promise.all([
+    client
+      .from("transaction_tags")
+      .select("transaction_id, tag_id")
+      .in("transaction_id", transactionIds),
+    client.from("tags").select("id, name"),
+  ]);
+
+  if (links.error) throw links.error;
+  if (tags.error) throw tags.error;
+
+  const tagsById = new Map(
+    (tags.data ?? []).map((tag) => [tag.id, { id: tag.id, name: tag.name }]),
+  );
+
+  for (const link of links.data ?? []) {
+    const tag = tagsById.get(link.tag_id);
+    if (!tag) continue;
+
+    const list = tagsByTransaction.get(link.transaction_id) ?? [];
+    list.push(tag);
+    tagsByTransaction.set(link.transaction_id, list);
+  }
+
+  for (const list of tagsByTransaction.values()) {
+    list.sort((a, b) => a.name.localeCompare(b.name, "es"));
+  }
+
+  return tagsByTransaction;
+}
 
 export async function listRecentTransactions(
   client: Client,
-  options: { limit?: number } = {},
-) {
-  const { data, error } = await client
+  options: { limit?: number; from?: string; to?: string } = {},
+): Promise<TransactionRow[]> {
+  let query = client
     .from("transactions")
     .select(transactionColumns)
     .order("occurred_on", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(options.limit ?? 50);
 
+  if (options.from) query = query.gte("occurred_on", options.from);
+  if (options.to) query = query.lte("occurred_on", options.to);
+
+  const { data, error } = await query;
   if (error) throw error;
-  return data;
+
+  const rows = data ?? [];
+  const tagsByTransaction = await loadTagsByTransaction(
+    client,
+    rows.map((row) => row.id),
+  );
+
+  return rows.map((row) =>
+    mapTransaction(row, tagsByTransaction.get(row.id) ?? []),
+  );
+}
+
+export async function getMonthlySummary(
+  client: Client,
+  month: string,
+): Promise<MonthlySummary> {
+  const { data, error } = await client
+    .from("monthly_summaries")
+    .select("income, expenses, donations, movements")
+    .eq("month", month)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) return EMPTY_MONTHLY_SUMMARY;
+
+  return {
+    income: Number(data.income ?? 0),
+    expenses: Number(data.expenses ?? 0),
+    donations: Number(data.donations ?? 0),
+    movements: Number(data.movements ?? 0),
+  };
 }
 
 export async function createTransaction(
@@ -31,25 +144,25 @@ export async function createTransaction(
   input: TransactionInput,
 ) {
   const parsed = transactionInputSchema.parse(input);
+  const isTransfer = parsed.type === "transfer";
 
-  const row: Database["public"]["Tables"]["transactions"]["Insert"] = {
-    type: parsed.type,
-    // The schema caps amounts at 12 integer digits, so Number() is exact.
-    amount: Number(parsed.amount),
-    account_id: parsed.accountId,
-    occurred_on: parsed.occurredOn,
-    note: parsed.note ?? null,
-    category_id: "categoryId" in parsed ? (parsed.categoryId ?? null) : null,
-    counterpart_account_id:
-      parsed.type === "transfer" ? parsed.counterpartAccountId : null,
-  };
-
-  const { data, error } = await client
-    .from("transactions")
-    .insert(row)
-    .select(transactionColumns)
-    .single();
+  // The validated decimal string travels to Postgres untouched: PostgREST
+  // casts it into NUMERIC(16,2), so no binary float ever rounds the amount
+  // (Number() only round-trips exactly below ~15 significant digits). The RPC
+  // inserts the movement and its tag links as one unit of work.
+  const { data, error } = await client.rpc("create_transaction_with_tags", {
+    p_type: parsed.type,
+    p_amount: parsed.amount,
+    p_account_id: parsed.accountId,
+    p_counterpart_account_id: isTransfer
+      ? parsed.counterpartAccountId
+      : undefined,
+    p_category_id: isTransfer ? undefined : (parsed.categoryId ?? undefined),
+    p_occurred_on: parsed.occurredOn,
+    p_note: parsed.note ?? undefined,
+    p_tag_ids: isTransfer ? [] : parsed.tagIds,
+  });
 
   if (error) throw error;
-  return data;
+  return mapTransaction(data);
 }

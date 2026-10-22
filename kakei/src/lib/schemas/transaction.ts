@@ -1,11 +1,8 @@
 import { z } from "zod";
 
-export const transactionTypeSchema = z.enum([
-  "income",
-  "expense",
-  "donation",
-  "transfer",
-]);
+import { MAX_TRANSACTION_TAGS, transactionTypes } from "@/lib/domain/types";
+
+export const transactionTypeSchema = z.enum(transactionTypes);
 
 /**
  * Amounts travel as validated decimal strings so no binary float ever
@@ -31,6 +28,14 @@ const commonFields = {
     .nullish(),
 };
 
+const tagIdsField = z
+  .array(z.uuid("La etiqueta no es válida"))
+  .max(
+    MAX_TRANSACTION_TAGS,
+    `Un movimiento puede llevar hasta ${MAX_TRANSACTION_TAGS} etiquetas`,
+  )
+  .default([]);
+
 export const transactionInputSchema = z
   .discriminatedUnion("type", [
     z.object({
@@ -38,18 +43,21 @@ export const transactionInputSchema = z
       ...commonFields,
       accountId: z.uuid("La cuenta no es válida"),
       categoryId: z.uuid("La categoría no es válida").nullish(),
+      tagIds: tagIdsField,
     }),
     z.object({
       type: z.literal("expense"),
       ...commonFields,
       accountId: z.uuid("La cuenta no es válida"),
       categoryId: z.uuid("La categoría no es válida").nullish(),
+      tagIds: tagIdsField,
     }),
     z.object({
       type: z.literal("donation"),
       ...commonFields,
       accountId: z.uuid("La cuenta no es válida"),
       categoryId: z.uuid("La categoría no es válida").nullish(),
+      tagIds: tagIdsField,
     }),
     z.object({
       type: z.literal("transfer"),

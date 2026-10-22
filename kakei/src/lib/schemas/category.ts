@@ -1,14 +1,24 @@
 import { z } from "zod";
 
-export const categoryKindSchema = z.enum(["income", "expense"]);
+import { categoryKinds } from "@/lib/domain/types";
+
+export const categoryKindSchema = z.enum(categoryKinds);
+
+export const categoryNameSchema = z
+  .string()
+  .trim()
+  .min(1, "El nombre de la categoría es obligatorio")
+  .max(60, "El nombre no puede superar los 60 caracteres");
 
 export const categoryInputSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "El nombre de la categoría es obligatorio")
-    .max(60, "El nombre no puede superar los 60 caracteres"),
+  name: categoryNameSchema,
   kind: categoryKindSchema,
+});
+
+/** Renaming only touches the name: a category's kind never changes. */
+export const categoryRenameSchema = z.object({
+  id: z.uuid("La categoría no es válida"),
+  name: categoryNameSchema,
 });
 
 export type CategoryInput = z.infer<typeof categoryInputSchema>;

@@ -22,7 +22,7 @@ begin
 end;
 $$;
 
-select plan(16);
+select plan(22);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (created as postgres, before impersonation)
@@ -208,6 +208,38 @@ select is(
   'Net worth is unchanged by an internal transfer'
 );
 
+select is(
+  (select income
+   from public.monthly_summaries
+   where month = date_trunc('month', current_date)::date),
+  5000000.00::numeric,
+  'Monthly summary adds income'
+);
+
+select is(
+  (select expenses
+   from public.monthly_summaries
+   where month = date_trunc('month', current_date)::date),
+  1200000.00::numeric,
+  'Monthly summary adds expenses'
+);
+
+select is(
+  (select donations
+   from public.monthly_summaries
+   where month = date_trunc('month', current_date)::date),
+  300000.00::numeric,
+  'Monthly summary adds donations separately'
+);
+
+select is(
+  (select movements
+   from public.monthly_summaries
+   where month = date_trunc('month', current_date)::date),
+  3,
+  'Monthly summary excludes transfers from the movement count'
+);
+
 -- ---------------------------------------------------------------------------
 -- Category validation on UPDATE (split insert/update triggers)
 -- ---------------------------------------------------------------------------
@@ -227,6 +259,22 @@ select throws_ok(
   '23514',
   null,
   'Changing a transaction type invalidates its income category'
+);
+
+-- ---------------------------------------------------------------------------
+-- Read models respect RLS too
+-- ---------------------------------------------------------------------------
+reset role;
+select tests.authenticate_as('22222222-2222-2222-2222-222222222222');
+
+select is_empty(
+  $$ select * from public.monthly_summaries $$,
+  'Bob sees no monthly summaries'
+);
+
+select is_empty(
+  $$ select * from public.category_usage $$,
+  'Bob sees no category usage'
 );
 
 -- ---------------------------------------------------------------------------
