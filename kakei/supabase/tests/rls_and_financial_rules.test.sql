@@ -22,7 +22,7 @@ begin
 end;
 $$;
 
-select plan(14);
+select plan(16);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (created as postgres, before impersonation)
@@ -206,6 +206,27 @@ select is(
   (select sum(balance) from public.account_balances),
   3500000.00::numeric,
   'Net worth is unchanged by an internal transfer'
+);
+
+-- ---------------------------------------------------------------------------
+-- Category validation on UPDATE (split insert/update triggers)
+-- ---------------------------------------------------------------------------
+select lives_ok(
+  $upd$
+    update public.transactions
+    set note = 'nota editada'
+    where type = 'income' and amount = 5000000.00
+  $upd$,
+  'A note-only update passes the category validation'
+);
+
+select throws_ok(
+  $$ update public.transactions
+     set type = 'expense'
+     where type = 'income' and amount = 5000000.00 $$,
+  '23514',
+  null,
+  'Changing a transaction type invalidates its income category'
 );
 
 -- ---------------------------------------------------------------------------

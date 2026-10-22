@@ -1,0 +1,20 @@
+# Keep the build context small: deps, caches, generated output, envs and
+# Docker files never belong in the image.
+node_modules
+.next
+out
+build
+coverage
+next-env.d.ts
+
+# Local environment files: values are injected as build args / run env instead.
+.env
+.env.*
+
+# Container tooling and data-plane files irrelevant to the app image
+Dockerfile
+docker-compose.yml
+.dockerignore
+supabase
+README.md
+*.log
