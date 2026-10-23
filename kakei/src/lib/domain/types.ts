@@ -21,6 +21,7 @@ export type AccountBalance = {
   kind: AccountKind;
   currency: string;
   balance: number;
+  openingBalance: number;
   notes: string | null;
   archivedAt: string | null;
 };

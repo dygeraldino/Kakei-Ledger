@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "accounts": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"currency": string,"id": string,"kind": string,"name": string,"notes": string | null,"owner_id": string
+                    "archived_at": string | null,"created_at": string,"currency": string,"id": string,"kind": string,"name": string,"notes": string | null,"opening_balance": number,"owner_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"kind": string,"name": string,"notes"?: string | null,"owner_id"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"kind": string,"name": string,"notes"?: string | null,"opening_balance"?: number,"owner_id"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"kind"?: string,"name"?: string,"notes"?: string | null,"owner_id"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"kind"?: string,"name"?: string,"notes"?: string | null,"opening_balance"?: number,"owner_id"?: string
                   }
                   Relationships: [
                     
@@ -140,7 +140,7 @@ isOneToOne: false
           Views: {
             "account_balances": {
                   Row: {
-                    "account_id": string | null,"archived_at": string | null,"balance": number | null,"currency": string | null,"kind": string | null,"name": string | null,"owner_id": string | null
+                    "account_id": string | null,"archived_at": string | null,"balance": number | null,"currency": string | null,"kind": string | null,"name": string | null,"opening_balance": number | null,"owner_id": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -188,6 +188,24 @@ isOneToOne: false
             "archive_account":
 { Args: { "p_account_id": string }; Returns: undefined
                            },
+"create_account":
+{ Args: { "p_kind": string,"p_name": string,"p_notes"?: string,"p_opening_balance"?: string }; Returns: {
+              "archived_at": string | null,
+"created_at": string,
+"currency": string,
+"id": string,
+"kind": string,
+"name": string,
+"notes": string | null,
+"opening_balance": number,
+"owner_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "accounts"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "create_transaction_with_tags":
 { Args: { "p_account_id": string,"p_amount": string,"p_category_id"?: string,"p_counterpart_account_id"?: string,"p_note"?: string,"p_occurred_on"?: string,"p_tag_ids"?: (string)[],"p_type": string }; Returns: {
               "account_id": string,
@@ -223,6 +241,27 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "transactions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"get_period_analytics":
+{ Args: { "p_account_id"?: string,"p_bucket"?: string,"p_category_id"?: string,"p_from": string,"p_prev_from": string,"p_prev_to": string,"p_to": string,"p_uncategorized"?: boolean }; Returns: Json
+                           },
+"update_account":
+{ Args: { "p_account_id": string,"p_current_balance"?: string,"p_name": string,"p_notes"?: string }; Returns: {
+              "archived_at": string | null,
+"created_at": string,
+"currency": string,
+"id": string,
+"kind": string,
+"name": string,
+"notes": string | null,
+"opening_balance": number,
+"owner_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "accounts"
         isOneToOne: true
         isSetofReturn: false
       } },

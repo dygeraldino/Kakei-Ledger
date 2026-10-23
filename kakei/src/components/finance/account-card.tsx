@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 import { CloseAccountDialog } from "@/components/finance/close-account-dialog";
+import { EditAccountDialog } from "@/components/finance/edit-account-dialog";
 import { accountKindLabels } from "@/lib/domain/labels";
 import { formatCop } from "@/lib/domain/money";
 import type { AccountBalance, AccountKind } from "@/lib/domain/types";
@@ -79,10 +80,13 @@ export function AccountCard({
             {account.notes}
           </p>
         )}
-        <CloseAccountDialog
-          account={account}
-          hasOtherAccount={hasOtherAccount}
-        />
+        <div className="flex shrink-0 items-center gap-1">
+          <EditAccountDialog account={account} />
+          <CloseAccountDialog
+            account={account}
+            hasOtherAccount={hasOtherAccount}
+          />
+        </div>
       </div>
     </article>
   );

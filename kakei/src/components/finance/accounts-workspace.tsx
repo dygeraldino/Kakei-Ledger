@@ -33,7 +33,7 @@ function NewAccountForm({ onDone }: { onDone: () => void }) {
         <div>
           <h2 className="text-base font-medium text-foreground">Nueva cuenta</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            El saldo empezará en cero y se moverá con cada movimiento.
+            Dile cuánta plata ya hay en ella; nunca se registra como ingreso.
           </p>
         </div>
         <Button
@@ -95,6 +95,34 @@ function NewAccountForm({ onDone }: { onDone: () => void }) {
           </div>
           <FieldError message={state.fieldErrors?.kind?.[0]} />
         </fieldset>
+
+        <div>
+          <Label htmlFor={`${formId}-opening-balance`}>
+            Saldo inicial <span className="font-normal text-muted-foreground">(opcional)</span>
+          </Label>
+          <div className="relative mt-1.5">
+            <span
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-sm text-muted-foreground"
+              aria-hidden="true"
+            >
+              $
+            </span>
+            <Input
+              id={`${formId}-opening-balance`}
+              name="openingBalance"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0"
+              className="h-10 pl-7 font-mono text-base tabular-nums"
+              aria-invalid={Boolean(state.fieldErrors?.openingBalance)}
+            />
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            La plata que la cuenta ya tiene hoy. No inicia ningún movimiento:
+            los saldos parten de ese valor y crecen con lo que registres.
+          </p>
+          <FieldError message={state.fieldErrors?.openingBalance?.[0]} />
+        </div>
 
         <div>
           <Label htmlFor={`${formId}-notes`}>

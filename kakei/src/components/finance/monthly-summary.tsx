@@ -1,11 +1,15 @@
+import type { ReactNode } from "react";
+
 import { formatCop } from "@/lib/domain/money";
 import type { MonthlySummary } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 
 export function MonthlySummaryStrip({
   summary,
+  action,
 }: {
   summary: MonthlySummary;
+  action?: ReactNode;
 }) {
   const balance = summary.income - summary.expenses - summary.donations;
 
@@ -57,9 +61,12 @@ export function MonthlySummaryStrip({
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Las transferencias entre tus cuentas no cuentan como ingreso ni gasto.
-      </p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <p className="text-xs text-muted-foreground">
+          Las transferencias entre tus cuentas no cuentan como ingreso ni gasto.
+        </p>
+        {action}
+      </div>
     </section>
   );
 }

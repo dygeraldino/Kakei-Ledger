@@ -115,7 +115,18 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <MonthlySummaryStrip summary={summary} />
+      <MonthlySummaryStrip
+        summary={summary}
+        action={
+          <Link
+            href="/metricas"
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Ver métricas
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+          </Link>
+        }
+      />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <section>
@@ -187,8 +198,8 @@ export default async function DashboardPage() {
           )}
 
           <p className="mt-4 border-t border-sidebar-border pt-3 text-[11px] leading-5 text-sidebar-foreground/45">
-            Los saldos se calculan a partir de tus movimientos, nunca se guardan
-            como un número aparte.
+            Los saldos derivan de tus movimientos, nunca se guardan como un
+            número aparte.
           </p>
         </section>
       </div>

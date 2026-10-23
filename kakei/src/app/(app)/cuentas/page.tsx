@@ -20,7 +20,7 @@ export default async function AccountsPage() {
   );
 
   return (
-    <AccountsWorkspace description="Cada saldo sale de los movimientos registrados. Las transferencias mueven dinero entre tus propias cuentas.">
+    <AccountsWorkspace description="Cada saldo se mueve con los movimientos registrados. Las transferencias mueven dinero entre tus propias cuentas.">
       <div className="space-y-8">
         <section className="flex flex-wrap items-end justify-between gap-6 rounded-xl bg-sidebar px-6 py-5 text-sidebar-foreground">
           <div>

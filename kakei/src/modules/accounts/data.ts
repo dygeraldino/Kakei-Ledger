@@ -1,7 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { AccountBalance, AccountKind } from "@/lib/domain/types";
-import { accountInputSchema, type AccountInput } from "@/lib/schemas/account";
+import {
+  accountEditSchema,
+  accountInputSchema,
+  type AccountEdit,
+  type AccountInput,
+} from "@/lib/schemas/account";
 import type { Database } from "@/lib/supabase/database.types";
 
 type Client = SupabaseClient<Database>;
@@ -19,7 +24,9 @@ export async function listAccounts(
 ): Promise<AccountBalance[]> {
   let balancesQuery = client
     .from("account_balances")
-    .select("account_id, name, kind, currency, balance, archived_at")
+    .select(
+      "account_id, name, kind, currency, balance, opening_balance, archived_at",
+    )
     .order("name", { ascending: true });
 
   let accountsQuery = client.from("accounts").select("id, notes");
@@ -51,6 +58,7 @@ export async function listAccounts(
         kind: row.kind as AccountKind,
         currency: row.currency ?? "COP",
         balance: Number(row.balance ?? 0),
+        openingBalance: Number(row.opening_balance ?? 0),
         notes: notesById.get(row.account_id) ?? null,
         archivedAt: row.archived_at,
       },
@@ -58,21 +66,42 @@ export async function listAccounts(
   });
 }
 
+/**
+ * Opens an account, optionally funded: the opening balance is a fixed
+ * attribute of the account, never a movement. The RPC casts the validated
+ * decimal string into NUMERIC exactly like create_transaction_with_tags.
+ */
 export async function createAccount(client: Client, input: AccountInput) {
   const parsed = accountInputSchema.parse(input);
 
-  const { data, error } = await client
-    .from("accounts")
-    .insert({
-      name: parsed.name,
-      kind: parsed.kind,
-      notes: parsed.notes ?? null,
-    })
-    .select("id, name, kind, currency, notes, created_at")
-    .single();
+  const { data, error } = await client.rpc("create_account", {
+    p_name: parsed.name,
+    p_kind: parsed.kind,
+    p_notes: parsed.notes ?? undefined,
+    p_opening_balance: parsed.openingBalance ?? undefined,
+  });
 
   if (error) throw error;
   return data;
+}
+
+/**
+ * Saves an account edit in one atomic call: name, notes and — when the user
+ * states how much is in the account today — the recorrected opening balance.
+ * The Postgres function takes the row lock, recounts the movements fresh and
+ * stores opening = current - movements.
+ */
+export async function updateAccount(client: Client, input: AccountEdit) {
+  const parsed = accountEditSchema.parse(input);
+
+  const { error } = await client.rpc("update_account", {
+    p_account_id: parsed.accountId,
+    p_name: parsed.name,
+    p_notes: parsed.notes ?? undefined,
+    p_current_balance: parsed.currentBalance,
+  });
+
+  if (error) throw error;
 }
 
 /**
