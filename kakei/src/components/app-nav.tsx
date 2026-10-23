@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpenText,
+  ChartColumn,
   Landmark,
   ReceiptText,
   Tags,
@@ -23,6 +24,7 @@ const navItems: NavItem[] = [
   { href: "/movimientos", label: "Movimientos", icon: ReceiptText },
   { href: "/cuentas", label: "Cuentas", icon: Landmark },
   { href: "/categorias", label: "Categorías", icon: Tags },
+  { href: "/metricas", label: "Métricas", icon: ChartColumn },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -77,18 +79,18 @@ export function MobileNav() {
       aria-label="Navegación principal"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
-      <ul className="grid h-16 grid-cols-4">
+      <ul className="grid h-16 grid-cols-5">
         {navItems.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
 
           return (
-            <li key={item.href}>
+            <li key={item.href} className="min-w-0">
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-full flex-col items-center justify-center gap-1 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/50",
+                  "flex h-full flex-col items-center justify-center gap-1 px-1 text-[10px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/50",
                   active
                     ? "font-medium text-sidebar-primary"
                     : "text-sidebar-foreground/55 hover:text-sidebar-foreground",
@@ -99,7 +101,7 @@ export function MobileNav() {
                   strokeWidth={active ? 2 : 1.7}
                   aria-hidden="true"
                 />
-                {item.label}
+                <span className="max-w-full truncate">{item.label}</span>
               </Link>
             </li>
           );

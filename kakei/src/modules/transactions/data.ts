@@ -118,6 +118,105 @@ export async function listRecentTransactions(
   );
 }
 
+export type TransactionPageFilters = {
+  from: string;
+  to: string;
+  type: Exclude<TransactionType, "transfer">;
+  /** A category id, null for "without category", or "none" as the URL hint. */
+  categoryId: string | null | "none";
+  accountId?: string;
+  page?: number;
+  pageSize?: number;
+};
+
+export type TransactionPage = {
+  rows: TransactionRow[];
+  page: number;
+  pageCount: number;
+  total: number;
+  pageSize: number;
+};
+
+/**
+ * Paginated detail behind a metric drill. It repeats the aggregate's date,
+ * type, category and account filters, so the detail list and the category
+ * total describe the same rows. The count query clamps a stale ?page= before
+ * fetching, instead of returning an empty page after the last one.
+ */
+export async function listTransactionPage(
+  client: Client,
+  filters: TransactionPageFilters,
+): Promise<TransactionPage> {
+  const pageSize = Math.max(1, Math.min(filters.pageSize ?? 20, 100));
+
+  let countQuery = client
+    .from("transactions")
+    .select("id", { count: "exact", head: true })
+    .gte("occurred_on", filters.from)
+    .lte("occurred_on", filters.to)
+    .eq("type", filters.type);
+
+  if (filters.categoryId === "none") {
+    countQuery = countQuery.is("category_id", null);
+  } else if (filters.categoryId) {
+    countQuery = countQuery.eq("category_id", filters.categoryId);
+  }
+
+  if (filters.accountId) {
+    countQuery = countQuery.eq("account_id", filters.accountId);
+  }
+
+  const { count, error: countError } = await countQuery;
+  if (countError) throw countError;
+
+  const total = count ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(1, filters.page ?? 1), pageCount);
+
+  if (total === 0) {
+    return { rows: [], page: 1, pageCount: 1, total: 0, pageSize };
+  }
+
+  let query = client
+    .from("transactions")
+    .select(transactionColumns)
+    .gte("occurred_on", filters.from)
+    .lte("occurred_on", filters.to)
+    .eq("type", filters.type)
+    .order("occurred_on", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (filters.categoryId === "none") {
+    query = query.is("category_id", null);
+  } else if (filters.categoryId) {
+    query = query.eq("category_id", filters.categoryId);
+  }
+
+  if (filters.accountId) {
+    query = query.eq("account_id", filters.accountId);
+  }
+
+  const offset = (page - 1) * pageSize;
+  const { data, error } = await query.range(offset, offset + pageSize - 1);
+  if (error) throw error;
+
+  const rows = data ?? [];
+  const tagsByTransaction = await loadTagsByTransaction(
+    client,
+    rows.map((row) => row.id),
+  );
+
+  return {
+    rows: rows.map((row) =>
+      mapTransaction(row, tagsByTransaction.get(row.id) ?? []),
+    ),
+    page,
+    pageCount,
+    total,
+    pageSize,
+  };
+}
+
 export async function getMonthlySummary(
   client: Client,
   month: string,

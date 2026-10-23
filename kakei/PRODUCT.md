@@ -38,6 +38,7 @@ A small, exact ledger: balances are computed in Postgres from transactions, inte
 - Accounts close only when their derived balance is exactly zero. Closed accounts keep naming their history and disappear from new-entry forms.
 - Tags: user-owned, unique by name, many-to-many with movements. Archived tags keep naming history and are restored by creating the same name.
 - Balances computed in the `account_balances` view; never stored.
+- Metrics (`/metricas`): period analytics with a comparable previous window, a zero-filled trend by day, week (Monday), or month, a category breakdown with drill-down to the underlying movements, and an account filter. Transfers are excluded; donations are shown apart from expenses and still reduce the net balance. Period windows and their comparison are resolved client-side in `src/lib/domain/periods.ts`; the aggregation itself is one Postgres RPC.
 - No lending, no multi-currency, no bank sync, no budgets in this version.
 - Interface in Spanish; dates and currency follow Colombian conventions.
 
