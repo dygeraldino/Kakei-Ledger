@@ -78,3 +78,9 @@ gemini-debug.log
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
 .playwright/
+
+# XLSX
+*.xlsx
+
+# Local dev seed with real personal data (one-off hand-generated, never commit)
+kakei/supabase/dev-seed.sql
