@@ -139,6 +139,12 @@ export async function getMonthlySummary(
   };
 }
 
+/**
+ * The validated decimal string travels to Postgres untouched: PostgREST casts
+ * it into NUMERIC(16,2), so no binary float ever rounds the amount (Number()
+ * only round-trips exactly below ~15 significant digits). The RPC inserts the
+ * movement and its tag links as one unit of work.
+ */
 export async function createTransaction(
   client: Client,
   input: TransactionInput,
@@ -146,10 +152,6 @@ export async function createTransaction(
   const parsed = transactionInputSchema.parse(input);
   const isTransfer = parsed.type === "transfer";
 
-  // The validated decimal string travels to Postgres untouched: PostgREST
-  // casts it into NUMERIC(16,2), so no binary float ever rounds the amount
-  // (Number() only round-trips exactly below ~15 significant digits). The RPC
-  // inserts the movement and its tag links as one unit of work.
   const { data, error } = await client.rpc("create_transaction_with_tags", {
     p_type: parsed.type,
     p_amount: parsed.amount,
@@ -161,6 +163,54 @@ export async function createTransaction(
     p_occurred_on: parsed.occurredOn,
     p_note: parsed.note ?? undefined,
     p_tag_ids: isTransfer ? [] : parsed.tagIds,
+  });
+
+  if (error) throw error;
+  return mapTransaction(data);
+}
+
+/**
+ * Replaces the movement and its tag links atomically. Unchecked tags are
+ * removed, new ones are linked, and kept links are left untouched so an
+ * archived tag already attached to history stays valid.
+ */
+export async function updateTransaction(
+  client: Client,
+  transactionId: string,
+  input: TransactionInput,
+) {
+  const parsed = transactionInputSchema.parse(input);
+  const isTransfer = parsed.type === "transfer";
+
+  const { data, error } = await client.rpc("update_transaction_with_tags", {
+    p_transaction_id: transactionId,
+    p_type: parsed.type,
+    p_amount: parsed.amount,
+    p_account_id: parsed.accountId,
+    p_counterpart_account_id: isTransfer
+      ? parsed.counterpartAccountId
+      : undefined,
+    p_category_id: isTransfer ? undefined : (parsed.categoryId ?? undefined),
+    p_occurred_on: parsed.occurredOn,
+    p_note: parsed.note ?? undefined,
+    p_tag_ids: isTransfer ? [] : parsed.tagIds,
+  });
+
+  if (error) throw error;
+  return mapTransaction(data);
+}
+
+/**
+ * Hard delete. Because balances are derived, the row stops contributing and
+ * every affected account is corrected on the next read. The database rejects
+ * deleting a movement that belongs to a closed account.
+ */
+export async function deleteTransaction(
+  client: Client,
+  transactionId: string,
+) {
+  const { data, error } = await client.rpc("delete_transaction", {
+    p_transaction_id: transactionId,
   });
 
   if (error) throw error;

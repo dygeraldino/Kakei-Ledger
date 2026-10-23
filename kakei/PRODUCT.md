@@ -33,6 +33,7 @@ A small, exact ledger: balances are computed in Postgres from transactions, inte
 - Accounts have a name, type, COP currency, and optional notes.
 - Income or expense categories, with a unique name per user (case-insensitive). Categories can be renamed; removing one archives it, so history keeps its name, and creating the same name restores the same category.
 - Transaction types: income, expense, donation, and transfer. Amounts are always positive, `NUMERIC(16,2)`.
+- Movements can be edited (type, amount, account, category, date, note, and tags) or deleted. Deleting reverses the movement's effect on every affected balance; a movement that names a closed account can be annotated but not rebalanced or deleted.
 - Transfer: a single row with distinct source and destination accounts, no category.
 - Accounts close only when their derived balance is exactly zero. Closed accounts keep naming their history and disappear from new-entry forms.
 - Tags: user-owned, unique by name, many-to-many with movements. Archived tags keep naming history and are restored by creating the same name.

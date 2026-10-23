@@ -4,6 +4,7 @@ import { groupTransactionsByDate } from "@/lib/domain/transactions";
 import type { TransactionDisplay } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 
+import { TransactionActions } from "./transaction-actions";
 import { TypeMark } from "./type-mark";
 
 const amountTone: Record<TransactionDisplay["tone"], string> = {
@@ -16,9 +17,11 @@ const amountTone: Record<TransactionDisplay["tone"], string> = {
 function TransactionRow({
   transaction,
   showDate,
+  showActions,
 }: {
   transaction: TransactionDisplay;
   showDate: boolean;
+  showActions: boolean;
 }) {
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 py-3">
@@ -49,19 +52,27 @@ function TransactionRow({
         )}
       </div>
 
-      <div className="pt-0.5 text-right">
-        <p
-          className={cn(
-            "font-mono text-sm tabular-nums",
-            amountTone[transaction.tone],
-          )}
-        >
-          {transaction.amountLabel}
-        </p>
-        {showDate && (
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {formatDayShort(transaction.date)}
+      <div className="flex items-start gap-1">
+        <div className="pt-0.5 text-right">
+          <p
+            className={cn(
+              "font-mono text-sm tabular-nums",
+              amountTone[transaction.tone],
+            )}
+          >
+            {transaction.amountLabel}
           </p>
+          {showDate && (
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {formatDayShort(transaction.date)}
+            </p>
+          )}
+        </div>
+
+        {showActions && (
+          <div className="-mt-1 -mr-1.5">
+            <TransactionActions transaction={transaction} />
+          </div>
         )}
       </div>
     </li>
@@ -71,9 +82,11 @@ function TransactionRow({
 export function TransactionList({
   transactions,
   showDate = false,
+  showActions = false,
 }: {
   transactions: TransactionDisplay[];
   showDate?: boolean;
+  showActions?: boolean;
 }) {
   return (
     <ul className="divide-y divide-border/70">
@@ -82,6 +95,7 @@ export function TransactionList({
           key={transaction.id}
           transaction={transaction}
           showDate={showDate}
+          showActions={showActions}
         />
       ))}
     </ul>
@@ -90,8 +104,10 @@ export function TransactionList({
 
 export function TransactionGroupList({
   transactions,
+  showActions = false,
 }: {
   transactions: TransactionDisplay[];
+  showActions?: boolean;
 }) {
   const groups = groupTransactionsByDate(transactions);
 
@@ -115,7 +131,10 @@ export function TransactionGroupList({
                   : `${dayTotal > 0 ? "+" : "−"}${formatCop(Math.abs(dayTotal))}`}
               </span>
             </div>
-            <TransactionList transactions={group.items} />
+            <TransactionList
+              transactions={group.items}
+              showActions={showActions}
+            />
           </section>
         );
       })}

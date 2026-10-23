@@ -10,7 +10,11 @@ import {
 import { Combobox } from "@base-ui/react/combobox";
 import { Check, Plus, X } from "lucide-react";
 
-import { MAX_TRANSACTION_TAGS, type TagSummary } from "@/lib/domain/types";
+import {
+  MAX_TRANSACTION_TAGS,
+  type TagSummary,
+  type TransactionTag,
+} from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 import { ensureTagAction } from "@/modules/tags/actions";
 
@@ -25,9 +29,17 @@ function normalized(name: string) {
  * exact name that already exists is selected instead of duplicated, and a new
  * name is created (or restored, if archived) in place.
  */
-export function TagPicker({ tags }: { tags: TagSummary[] }) {
+export function TagPicker({
+  tags,
+  initialTags = [],
+}: {
+  tags: TagSummary[];
+  initialTags?: TransactionTag[];
+}) {
   const inputId = useId();
-  const [selected, setSelected] = useState<TagOption[]>([]);
+  const [selected, setSelected] = useState<TagOption[]>(() =>
+    initialTags.map((tag) => ({ id: tag.id, name: tag.name })),
+  );
   const [created, setCreated] = useState<TagOption[]>([]);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);

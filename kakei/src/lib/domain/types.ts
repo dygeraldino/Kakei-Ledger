@@ -77,6 +77,9 @@ export type TransactionDisplay = {
   amount: number;
   signedAmount: number;
   amountLabel: string;
+  accountId: string;
+  counterpartAccountId: string | null;
+  categoryId: string | null;
   tags: TransactionTag[];
 };
 

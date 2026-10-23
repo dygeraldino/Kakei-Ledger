@@ -1,7 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
-import { useActionState } from "react";
+import { useActionState, useEffect, useId, useState } from "react";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -26,10 +25,14 @@ import type {
   AccountBalance,
   CategorySummary,
   TagSummary,
+  TransactionDisplay,
   TransactionType,
 } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
-import { createTransactionAction } from "@/modules/transactions/actions";
+import {
+  createTransactionAction,
+  updateTransactionAction,
+} from "@/modules/transactions/actions";
 
 const typeMeta: Record<
   TransactionType,
@@ -48,6 +51,10 @@ const typeOrder: TransactionType[] = [
   "transfer",
 ];
 
+function expectedKindFor(type: TransactionType) {
+  return type === "income" ? "income" : "expense";
+}
+
 export function TransactionForm({
   accounts,
   categories,
@@ -55,6 +62,9 @@ export function TransactionForm({
   today,
   initialType = "expense",
   initialAccountId,
+  transaction,
+  embedded = false,
+  onSuccess,
 }: {
   accounts: AccountBalance[];
   categories: CategorySummary[];
@@ -62,28 +72,85 @@ export function TransactionForm({
   today: string;
   initialType?: TransactionType;
   initialAccountId?: string;
+  /** When present the form edits that movement instead of creating one. */
+  transaction?: TransactionDisplay;
+  /** The dialog already provides the title, so the card chrome is omitted. */
+  embedded?: boolean;
+  onSuccess?: () => void;
 }) {
+  const editing = transaction !== undefined;
+
+  // Create offers active accounts only. Edit also keeps the accounts the
+  // movement already names, so a historical row can be annotated even after
+  // one of its accounts was closed.
+  const availableAccounts = editing
+    ? accounts.filter(
+        (account) =>
+          !account.archivedAt ||
+          account.id === transaction.accountId ||
+          account.id === transaction.counterpartAccountId,
+      )
+    : accounts.filter((account) => !account.archivedAt);
+
+  const availableCategories = editing
+    ? categories.filter(
+        (category) =>
+          !category.archivedAt || category.id === transaction.categoryId,
+      )
+    : categories.filter((category) => !category.archivedAt);
+
+  const activeTags = tags.filter((tag) => !tag.archivedAt);
+  const availableTags = editing
+    ? [
+        ...activeTags,
+        ...transaction.tags
+          .filter((tag) => !activeTags.some((active) => active.id === tag.id))
+          .map((tag) => ({ ...tag, movements: 0, archivedAt: null })),
+      ]
+    : activeTags;
+
+  const startingAccount = editing
+    ? availableAccounts.find(
+        (account) => account.id === transaction.accountId,
+      )
+    : (availableAccounts.find(
+        (account) => account.id === initialAccountId,
+      ) ?? availableAccounts[0]);
+
+  const startingType: TransactionType = editing
+    ? transaction.type
+    : initialType === "transfer" && availableAccounts.length < 2
+      ? "expense"
+      : initialType;
+
+  const startingCounterpart = editing
+    ? (transaction.counterpartAccountId ?? "")
+    : (availableAccounts.find(
+        (account) => account.id !== startingAccount?.id,
+      )?.id ?? "");
+
   const [state, action, pending] = useActionState(
-    createTransactionAction,
+    editing ? updateTransactionAction : createTransactionAction,
     IDLE_FORM_STATE,
   );
   const formId = useId();
 
-  const startingAccount =
-    accounts.find((account) => account.id === initialAccountId) ?? accounts[0];
-  const startingType: TransactionType =
-    initialType === "transfer" && accounts.length < 2 ? "expense" : initialType;
-
   const [type, setType] = useState<TransactionType>(startingType);
   const [accountId, setAccountId] = useState(startingAccount?.id ?? "");
-  const [counterpartAccountId, setCounterpartAccountId] = useState(
-    accounts.find((account) => account.id !== startingAccount?.id)?.id ?? "",
+  const [counterpartAccountId, setCounterpartAccountId] =
+    useState(startingCounterpart);
+  const [categoryId, setCategoryId] = useState(
+    editing ? (transaction.categoryId ?? "") : "",
   );
   // React resets the form after a successful action, including its hidden
   // inputs. Remounting the picker clears its chips at the same moment.
   const [formReset, setFormReset] = useState(0);
 
-  if (accounts.length === 0) {
+  useEffect(() => {
+    if (state.status === "success" && onSuccess) onSuccess();
+  }, [state.status, onSuccess]);
+
+  if (availableAccounts.length === 0) {
     return (
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="text-base font-medium text-foreground">
@@ -105,45 +172,87 @@ export function TransactionForm({
     );
   }
 
-  const expectedKind = type === "income" ? "income" : "expense";
-  const categoryOptions = categories.filter(
+  const expectedKind = expectedKindFor(type);
+  const categoryOptions = availableCategories.filter(
     (category) => category.kind === expectedKind,
   );
   const isTransfer = type === "transfer";
-  const destinationAccounts = accounts.filter(
+  const destinationAccounts = availableAccounts.filter(
     (account) => account.id !== accountId,
   );
+  const hasClosedAccount =
+    editing &&
+    accounts.some(
+      (account) =>
+        account.archivedAt !== null &&
+        (account.id === transaction.accountId ||
+          account.id === transaction.counterpartAccountId),
+    );
 
   function changeType(nextType: TransactionType) {
     setType(nextType);
+
+    if (nextType === "transfer") {
+      setCategoryId("");
+      if (!counterpartAccountId || counterpartAccountId === accountId) {
+        setCounterpartAccountId(
+          availableAccounts.find((account) => account.id !== accountId)?.id ??
+            "",
+        );
+      }
+      return;
+    }
+
+    const current = availableCategories.find(
+      (category) => category.id === categoryId,
+    );
+    if (current && current.kind !== expectedKindFor(nextType)) {
+      setCategoryId("");
+    }
   }
 
   function changeAccount(nextAccountId: string) {
     setAccountId(nextAccountId);
     if (counterpartAccountId === nextAccountId) {
       setCounterpartAccountId(
-        accounts.find((account) => account.id !== nextAccountId)?.id ?? "",
+        availableAccounts.find(
+          (account) => account.id !== nextAccountId,
+        )?.id ?? "",
       );
     }
   }
 
-  return (
-    <section className="rounded-xl border border-border bg-card p-5">
-      <div>
-        <h2 className="text-base font-medium text-foreground">
-          Nuevo movimiento
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Se guarda en el acto y actualiza el saldo de la cuenta.
-        </p>
-      </div>
+  const content = (
+    <>
+      {!embedded && (
+        <div>
+          <h2 className="text-base font-medium text-foreground">
+            {editing ? "Editar movimiento" : "Nuevo movimiento"}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {editing
+              ? "Corrige el tipo, el importe, la cuenta o la categoría. El saldo se ajusta solo."
+              : "Se guarda en el acto y actualiza el saldo de la cuenta."}
+          </p>
+        </div>
+      )}
 
       <form
         action={action}
         onReset={() => setFormReset((reset) => reset + 1)}
-        className="mt-5 space-y-4"
+        className={cn("space-y-4", !embedded && "mt-5")}
       >
+        {editing && <input type="hidden" name="id" value={transaction.id} />}
+
         <FormAlert state={state} />
+
+        {hasClosedAccount && (
+          <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
+            Este movimiento pertenece a una cuenta cerrada. Puedes cambiar la
+            fecha, la categoría, la nota y las etiquetas; el importe, el tipo y
+            las cuentas no.
+          </p>
+        )}
 
         <fieldset>
           <legend className="text-sm font-medium text-foreground">Tipo</legend>
@@ -151,7 +260,7 @@ export function TransactionForm({
             {typeOrder.map((option) => {
               const meta = typeMeta[option];
               const Icon = meta.icon;
-              const disabled = option === "transfer" && accounts.length < 2;
+              const disabled = option === "transfer" && availableAccounts.length < 2;
 
               return (
                 <label
@@ -200,6 +309,7 @@ export function TransactionForm({
               inputMode="decimal"
               autoComplete="off"
               placeholder="0"
+              defaultValue={editing ? String(transaction.amount) : undefined}
               className="h-10 pl-7 font-mono text-base tabular-nums"
               aria-invalid={Boolean(state.fieldErrors?.amount)}
             />
@@ -222,9 +332,10 @@ export function TransactionForm({
             className="mt-1.5"
             aria-invalid={Boolean(state.fieldErrors?.accountId)}
           >
-            {accounts.map((account) => (
+            {availableAccounts.map((account) => (
               <option key={account.id} value={account.id}>
                 {account.name}
+                {account.archivedAt ? " (cerrada)" : ""}
               </option>
             ))}
           </NativeSelect>
@@ -248,6 +359,7 @@ export function TransactionForm({
               {destinationAccounts.map((account) => (
                 <option key={account.id} value={account.id}>
                   {account.name}
+                  {account.archivedAt ? " (cerrada)" : ""}
                 </option>
               ))}
             </NativeSelect>
@@ -267,10 +379,10 @@ export function TransactionForm({
               </a>
             </div>
             <NativeSelect
-              key={type}
               id={`${formId}-category`}
               name="categoryId"
-              defaultValue=""
+              value={categoryId}
+              onChange={(event) => setCategoryId(event.target.value)}
               className="mt-1.5"
               aria-invalid={Boolean(state.fieldErrors?.categoryId)}
             >
@@ -278,6 +390,7 @@ export function TransactionForm({
               {categoryOptions.map((category) => (
                 <option key={category.id} value={category.id}>
                   {category.name}
+                  {category.archivedAt ? " (archivada)" : ""}
                 </option>
               ))}
             </NativeSelect>
@@ -299,7 +412,13 @@ export function TransactionForm({
           </div>
         )}
 
-        {!isTransfer && <TagPicker key={formReset} tags={tags} />}
+        {!isTransfer && (
+          <TagPicker
+            key={formReset}
+            tags={availableTags}
+            initialTags={editing ? transaction.tags : []}
+          />
+        )}
 
         <div>
           <Label htmlFor={`${formId}-date`}>Fecha</Label>
@@ -307,7 +426,7 @@ export function TransactionForm({
             id={`${formId}-date`}
             name="occurredOn"
             type="date"
-            defaultValue={today}
+            defaultValue={editing ? transaction.date : today}
             required
             className="mt-1.5 h-10"
             aria-invalid={Boolean(state.fieldErrors?.occurredOn)}
@@ -327,6 +446,7 @@ export function TransactionForm({
             name="note"
             rows={2}
             maxLength={500}
+            defaultValue={editing ? (transaction.note ?? "") : undefined}
             placeholder="Ej. Mercado de la semana"
             className="mt-1.5 min-h-16"
             aria-invalid={Boolean(state.fieldErrors?.note)}
@@ -337,9 +457,19 @@ export function TransactionForm({
         <Button type="submit" disabled={pending} className="h-10 w-full">
           {pending
             ? "Guardando…"
-            : transactionTypeActionLabels[type]}
+            : editing
+              ? "Guardar cambios"
+              : transactionTypeActionLabels[type]}
         </Button>
       </form>
+    </>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-5">
+      {content}
     </section>
   );
 }

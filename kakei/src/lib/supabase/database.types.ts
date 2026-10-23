@@ -206,6 +206,44 @@ isOneToOne: false
         to: "transactions"
         isOneToOne: true
         isSetofReturn: false
+      } },
+"delete_transaction":
+{ Args: { "p_transaction_id": string }; Returns: {
+              "account_id": string,
+"amount": number,
+"category_id": string | null,
+"counterpart_account_id": string | null,
+"created_at": string,
+"id": string,
+"note": string | null,
+"occurred_on": string,
+"owner_id": string,
+"type": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "transactions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"update_transaction_with_tags":
+{ Args: { "p_account_id": string,"p_amount": string,"p_category_id"?: string,"p_counterpart_account_id"?: string,"p_note"?: string,"p_occurred_on"?: string,"p_tag_ids"?: (string)[],"p_transaction_id": string,"p_type": string }; Returns: {
+              "account_id": string,
+"amount": number,
+"category_id": string | null,
+"counterpart_account_id": string | null,
+"created_at": string,
+"id": string,
+"note": string | null,
+"occurred_on": string,
+"owner_id": string,
+"type": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "transactions"
+        isOneToOne: true
+        isSetofReturn: false
       } }
           }
           Enums: {

@@ -4,6 +4,7 @@ import { ArrowRight, Plus } from "lucide-react";
 
 import { AccountLine } from "@/components/finance/account-card";
 import { MonthlySummaryStrip } from "@/components/finance/monthly-summary";
+import { TransactionActionsProvider } from "@/components/finance/transaction-actions";
 import { TransactionList } from "@/components/finance/transaction-list";
 import { MonthStamp } from "@/components/month-stamp";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { formatCop } from "@/lib/domain/money";
 import { describeTransactions } from "@/lib/domain/transactions";
 import { listAccounts } from "@/modules/accounts/data";
 import { listCategories } from "@/modules/categories/data";
+import { listTags } from "@/modules/tags/data";
 import {
   getMonthlySummary,
   listRecentTransactions,
@@ -32,10 +34,11 @@ export default async function DashboardPage() {
   const now = new Date();
   const monthStart = currentMonthStart(now);
 
-  const [allAccounts, allCategories, summary, recentTransactions] =
+  const [allAccounts, allCategories, tags, summary, recentTransactions] =
     await Promise.all([
       listAccounts(supabase, { includeArchived: true }),
       listCategories(supabase, { includeArchived: true }),
+      listTags(supabase),
       getMonthlySummary(supabase, monthStart),
       listRecentTransactions(supabase, { limit: 8 }),
     ]);
@@ -130,7 +133,19 @@ export default async function DashboardPage() {
 
           <div className="mt-3 rounded-xl border border-border bg-card px-5">
             {recent.length > 0 ? (
-              <TransactionList transactions={recent} showDate />
+              <TransactionActionsProvider
+                options={{
+                  accounts: allAccounts,
+                  categories: allCategories,
+                  tags,
+                }}
+              >
+                <TransactionList
+                  transactions={recent}
+                  showDate
+                  showActions
+                />
+              </TransactionActionsProvider>
             ) : (
               <div className="py-8">
                 <p className="text-sm font-medium text-foreground">

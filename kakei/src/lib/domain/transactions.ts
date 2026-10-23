@@ -67,6 +67,9 @@ export function toTransactionDisplay(
           ? -transaction.amount
           : 0,
     amountLabel: formatSignedCop(transaction.amount, direction),
+    accountId: transaction.accountId,
+    counterpartAccountId: transaction.counterpartAccountId,
+    categoryId: transaction.categoryId,
     tags: transaction.tags,
   };
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { EmptyState } from "@/components/empty-state";
+import { TransactionActionsProvider } from "@/components/finance/transaction-actions";
 import { TransactionForm } from "@/components/finance/transaction-form";
 import { TransactionGroupList } from "@/components/finance/transaction-list";
 import { PageHeader } from "@/components/page-header";
@@ -74,7 +75,15 @@ export default async function MovementsPage({
           </div>
 
           {transactions.length > 0 ? (
-            <TransactionGroupList transactions={transactions} />
+            <TransactionActionsProvider
+              options={{
+                accounts: allAccounts,
+                categories: allCategories,
+                tags,
+              }}
+            >
+              <TransactionGroupList transactions={transactions} showActions />
+            </TransactionActionsProvider>
           ) : (
             <EmptyState
               title={
