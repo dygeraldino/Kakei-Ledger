@@ -51,7 +51,8 @@ export function LoginScreen() {
                 className="mt-2 size-1 shrink-0 rounded-[1px] bg-stamp"
                 aria-hidden="true"
               />
-              Cuentas, gastos, ingresos, donaciones y transferencias.
+              Cuentas, gastos, ingresos, donaciones, transferencias y cambios de
+              divisas.
             </li>
             <li className="flex gap-3">
               <span
@@ -65,7 +66,7 @@ export function LoginScreen() {
                 className="mt-2 size-1 shrink-0 rounded-[1px] bg-stamp"
                 aria-hidden="true"
               />
-              Pesos colombianos, sin conversiones ni supuestos.
+              Cada cuenta en su moneda, sin conversiones ni supuestos.
             </li>
           </ul>
         </div>
