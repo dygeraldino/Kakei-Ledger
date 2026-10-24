@@ -53,6 +53,14 @@ export default async function MovementsPage({
     ? requestedAccount
     : undefined;
 
+  // The closing dialog deep-links both sides of the movement it proposes.
+  const requestedCounterpart = typeof params.hacia === "string" ? params.hacia : "";
+  const initialCounterpartAccountId =
+    requestedCounterpart !== requestedAccount &&
+    accounts.some((account) => account.id === requestedCounterpart)
+      ? requestedCounterpart
+      : undefined;
+
   const countLabel =
     rows.length === 1 ? "1 movimiento" : `${rows.length} movimientos`;
 
@@ -113,6 +121,7 @@ export default async function MovementsPage({
             today={today}
             initialType={initialType}
             initialAccountId={initialAccountId}
+            initialCounterpartAccountId={initialCounterpartAccountId}
           />
         </div>
       </div>

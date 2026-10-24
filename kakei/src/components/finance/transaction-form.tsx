@@ -124,6 +124,7 @@ export function TransactionForm({
   today,
   initialType = "expense",
   initialAccountId,
+  initialCounterpartAccountId,
   transaction,
   embedded = false,
   onSuccess,
@@ -134,6 +135,8 @@ export function TransactionForm({
   today: string;
   initialType?: TransactionType;
   initialAccountId?: string;
+  /** Preselects the destination, e.g. the account a closing flow must zero. */
+  initialCounterpartAccountId?: string;
   /** When present the form edits that movement instead of creating one. */
   transaction?: TransactionDisplay;
   /** The dialog already provides the title, so the card chrome is omitted. */
@@ -190,13 +193,18 @@ export function TransactionForm({
         ? "expense"
         : initialType;
 
+  const startingDestinations = destinationsFor(
+    availableAccounts,
+    startingType,
+    startingAccount?.id ?? "",
+  );
+  const preferredCounterpart = startingDestinations.find(
+    (account) => account.id === initialCounterpartAccountId,
+  )?.id;
+
   const startingCounterpart = editing
     ? (transaction.counterpartAccountId ?? "")
-    : (destinationsFor(
-        availableAccounts,
-        startingType,
-        startingAccount?.id ?? "",
-      )[0]?.id ?? "");
+    : (preferredCounterpart ?? startingDestinations[0]?.id ?? "");
 
   const [state, action, pending] = useActionState(
     editing ? updateTransactionAction : createTransactionAction,

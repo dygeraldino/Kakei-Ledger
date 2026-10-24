@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/empty-state";
 import { AccountCard } from "@/components/finance/account-card";
 import { AccountsWorkspace } from "@/components/finance/accounts-workspace";
 import { requireUser } from "@/lib/auth";
+import { closingAction } from "@/lib/domain/accounts";
 import { balancesByCurrency } from "@/lib/domain/currency";
 import { formatMoney } from "@/lib/domain/money";
 import { listAccounts } from "@/modules/accounts/data";
@@ -72,9 +73,7 @@ export default async function AccountsPage() {
               <AccountCard
                 key={account.id}
                 account={account}
-                otherAccounts={accounts.filter(
-                  (item) => item.id !== account.id,
-                )}
+                closing={closingAction(account, accounts)}
               />
             ))}
           </div>

@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { closingMove } from "@/lib/domain/accounts";
+import type { ClosingAction } from "@/lib/domain/accounts";
 import { formatMoney } from "@/lib/domain/money";
 import type { AccountBalance } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
@@ -24,23 +24,24 @@ import { archiveAccountAction } from "@/modules/accounts/actions";
  * derived balance is exactly zero. The dialog explains the two states instead
  * of letting the action fail after confirmation.
  *
- * Moving the balance out is currency-bound: a transfer only works between
- * accounts of the same currency, so an account whose currency nobody else
- * holds can only be emptied by an exchange.
+ * Getting there is currency-bound and signed: a positive balance has to leave
+ * (transfer inside its currency, exchange to another one) and a negative one
+ * has to be covered. `closing` arrives already resolved from the server so the
+ * client never receives every other account just to pick one.
  */
 export function CloseAccountDialog({
   account,
-  otherAccounts,
+  closing,
 }: {
   account: AccountBalance;
-  otherAccounts: AccountBalance[];
+  closing: ClosingAction;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startArchive] = useTransition();
 
   const isEmpty = account.balance === 0;
-  const move = closingMove(account, otherAccounts);
+  const isNegative = account.balance < 0;
 
   function changeOpen(nextOpen: boolean) {
     setOpen(nextOpen);
@@ -62,6 +63,27 @@ export function CloseAccountDialog({
     });
   }
 
+  const description = isEmpty
+    ? "El saldo está en cero. Al cerrarla dejará de estar disponible para movimientos nuevos; los movimientos anteriores conservarán su nombre."
+    : closing.kind === "none"
+      ? "Una cuenta solo se cierra cuando su saldo es exactamente cero."
+      : closing.direction === "in"
+        ? "Una cuenta solo se cierra cuando su saldo es exactamente cero. Este saldo es negativo: cúbrelo hasta dejarlo en cero y vuelve a intentarlo."
+        : closing.kind === "exchange"
+          ? "Una cuenta solo se cierra cuando su saldo es exactamente cero. Cambia el saldo restante a otra moneda y vuelve a intentarlo."
+          : "Una cuenta solo se cierra cuando su saldo es exactamente cero. Transfiere el saldo restante a otra cuenta y vuelve a intentarlo.";
+
+  const actionLabel =
+    closing.kind === "none"
+      ? "Sin otra cuenta"
+      : closing.direction === "in"
+        ? closing.kind === "exchange"
+          ? `Cubrir saldo desde ${closing.targetCurrency}`
+          : "Cubrir saldo"
+        : closing.kind === "exchange"
+          ? `Cambiar saldo a ${closing.targetCurrency}`
+          : "Transferir saldo";
+
   return (
     <>
       <Button
@@ -79,13 +101,7 @@ export function CloseAccountDialog({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Cerrar «{account.name}»</DialogTitle>
-            <DialogDescription>
-              {isEmpty
-                ? "El saldo está en cero. Al cerrarla dejará de estar disponible para movimientos nuevos; los movimientos anteriores conservarán su nombre."
-                : move.kind === "exchange"
-                  ? "Una cuenta solo se cierra cuando su saldo es exactamente cero. Cambia el saldo restante a otra moneda y vuelve a intentarlo."
-                  : "Una cuenta solo se cierra cuando su saldo es exactamente cero. Transfiere el saldo restante a otra cuenta y vuelve a intentarlo."}
-            </DialogDescription>
+            <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
 
           <div className="rounded-md border border-border bg-muted/40 px-3 py-2.5">
@@ -95,16 +111,17 @@ export function CloseAccountDialog({
             <p
               className={cn(
                 "mt-1 font-mono text-lg leading-none tabular-nums",
-                account.balance < 0 ? "text-expense" : "text-foreground",
+                isNegative ? "text-expense" : "text-foreground",
               )}
             >
               {formatMoney(account.balance, account.currency)}
             </p>
           </div>
 
-          {!isEmpty && move.kind === "none" && (
+          {!isEmpty && closing.kind === "none" && (
             <p className="text-xs leading-5 text-muted-foreground">
-              Necesitas otra cuenta para recibir el saldo.{" "}
+              Necesitas otra cuenta para {isNegative ? "cubrir" : "recibir"} el
+              saldo.{" "}
               <Link
                 href="/cuentas"
                 className="underline underline-offset-2 hover:text-foreground"
@@ -141,36 +158,19 @@ export function CloseAccountDialog({
               >
                 {pending ? "Cerrando…" : "Cerrar cuenta"}
               </Button>
-            ) : move.kind === "transfer" ? (
-              <Button
-                render={
-                  <Link
-                    href={`/movimientos?tipo=transfer&desde=${account.id}`}
-                  />
-                }
-                nativeButton={false}
-                onClick={() => changeOpen(false)}
-              >
-                <ArrowLeftRight aria-hidden="true" />
-                Transferir saldo
-              </Button>
-            ) : move.kind === "exchange" ? (
-              <Button
-                render={
-                  <Link
-                    href={`/movimientos?tipo=exchange&desde=${account.id}`}
-                  />
-                }
-                nativeButton={false}
-                onClick={() => changeOpen(false)}
-              >
-                <ArrowLeftRight aria-hidden="true" />
-                Cambiar saldo a {move.target.currency}
-              </Button>
-            ) : (
+            ) : closing.kind === "none" ? (
               <Button type="button" disabled>
                 <ArrowLeftRight aria-hidden="true" />
-                Sin otra cuenta
+                {actionLabel}
+              </Button>
+            ) : (
+              <Button
+                render={<Link href={closing.href} />}
+                nativeButton={false}
+                onClick={() => changeOpen(false)}
+              >
+                <ArrowLeftRight aria-hidden="true" />
+                {actionLabel}
               </Button>
             )}
           </DialogFooter>

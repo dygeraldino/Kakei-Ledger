@@ -7,6 +7,7 @@ import {
 
 import { CloseAccountDialog } from "@/components/finance/close-account-dialog";
 import { EditAccountDialog } from "@/components/finance/edit-account-dialog";
+import type { ClosingAction } from "@/lib/domain/accounts";
 import { accountKindLabels } from "@/lib/domain/labels";
 import { formatMoney } from "@/lib/domain/money";
 import type { AccountBalance, AccountKind } from "@/lib/domain/types";
@@ -23,11 +24,11 @@ const kindMeta: Record<
 
 export function AccountCard({
   account,
-  otherAccounts,
+  closing,
 }: {
   account: AccountBalance;
-  /** The peers this account's closing move can target. */
-  otherAccounts: AccountBalance[];
+  /** Resolved on the server: how this account's balance can reach zero. */
+  closing: ClosingAction;
 }) {
   const meta = kindMeta[account.kind];
   const Icon = meta.icon;
@@ -83,10 +84,7 @@ export function AccountCard({
         )}
         <div className="flex shrink-0 items-center gap-1">
           <EditAccountDialog account={account} />
-          <CloseAccountDialog
-            account={account}
-            otherAccounts={otherAccounts}
-          />
+          <CloseAccountDialog account={account} closing={closing} />
         </div>
       </div>
     </article>

@@ -3,7 +3,8 @@
  * (NUMERIC + locks); these helpers only preview results for the UI.
  */
 
-import type { AccountBalance } from "@/lib/domain/types";
+import { movementsHref } from "@/lib/movements-url";
+import type { AccountBalance, SupportedCurrency } from "@/lib/domain/types";
 
 /**
  * What the opening balance becomes after the user states the account's
@@ -27,9 +28,9 @@ export type ClosingMove =
   | { kind: "none" };
 
 /**
- * How the money left in an account can reach another account, which is what
- * has to happen before Postgres lets it close (`archive_account` requires a
- * balance of exactly zero).
+ * Which account can take the money this one has left, which is what has to
+ * happen before Postgres lets it close (`archive_account` requires a balance of
+ * exactly zero).
  *
  * A transfer only moves money inside one currency, so a peer in the same
  * currency wins. When the account's currency is the only one the user holds —
@@ -60,4 +61,45 @@ export function closingMove(
   }
 
   return { kind: "none" };
+}
+
+export type ClosingAction =
+  | { kind: "none" }
+  | {
+      kind: "transfer" | "exchange";
+      direction: "out" | "in";
+      targetCurrency: SupportedCurrency;
+      href: string;
+    };
+
+/**
+ * The one movement that can take an account to zero. A positive balance has to
+ * leave; a negative one has to be covered, so the direction follows the sign
+ * and the prefilled link swaps source and destination. Small on purpose: the
+ * page computes it on the server and sends the client only this instead of
+ * every other account.
+ */
+export function closingAction(
+  account: AccountBalance,
+  otherAccounts: AccountBalance[],
+): ClosingAction {
+  const move = closingMove(account, otherAccounts);
+  if (move.kind === "none") {
+    return { kind: "none" };
+  }
+
+  const direction = account.balance < 0 ? "in" : "out";
+  const source = direction === "out" ? account : move.target;
+  const destination = direction === "out" ? move.target : account;
+
+  return {
+    kind: move.kind,
+    direction,
+    targetCurrency: move.target.currency,
+    href: movementsHref({
+      type: move.kind,
+      from: source.id,
+      to: destination.id,
+    }),
+  };
 }

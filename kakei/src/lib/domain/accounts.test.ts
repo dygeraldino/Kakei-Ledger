@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { closingMove, impliedOpening } from "./accounts";
+import { closingAction, closingMove, impliedOpening } from "./accounts";
 import type { AccountBalance, SupportedCurrency } from "./types";
 
 function account(
   id: string,
   currency: SupportedCurrency,
-  archivedAt: string | null = null,
+  { balance = 100, archivedAt = null }: { balance?: number; archivedAt?: string | null } = {},
 ): AccountBalance {
   return {
     id,
     name: id,
     kind: "bank",
     currency,
-    balance: 100,
+    balance,
     openingBalance: 0,
     notes: null,
     archivedAt,
@@ -51,13 +51,13 @@ describe("closingMove", () => {
     expect(
       closingMove(euro, [
         euro,
-        account("eur-old", "EUR", "2026-01-01T00:00:00Z"),
+        account("eur-old", "EUR", { archivedAt: "2026-01-01T00:00:00Z" }),
       ]),
     ).toEqual({ kind: "none" });
 
     expect(
       closingMove(euro, [
-        account("eur-old", "EUR", "2026-01-01T00:00:00Z"),
+        account("eur-old", "EUR", { archivedAt: "2026-01-01T00:00:00Z" }),
         account("cop", "COP"),
       ]),
     ).toEqual({ kind: "exchange", target: account("cop", "COP") });
@@ -71,6 +71,56 @@ describe("closingMove", () => {
       kind: "exchange",
       target: firstCop,
     });
+  });
+});
+
+describe("closingAction", () => {
+  it("sends a positive balance out to a same-currency peer", () => {
+    const euro = account("eur", "EUR");
+
+    expect(closingAction(euro, [account("eur-2", "EUR")])).toEqual({
+      kind: "transfer",
+      direction: "out",
+      targetCurrency: "EUR",
+      href: "/movimientos?tipo=transfer&desde=eur&hacia=eur-2",
+    });
+  });
+
+  it("exchanges a positive balance into another currency", () => {
+    expect(closingAction(account("eur", "EUR"), [account("cop", "COP")])).toEqual(
+      {
+        kind: "exchange",
+        direction: "out",
+        targetCurrency: "COP",
+        href: "/movimientos?tipo=exchange&desde=eur&hacia=cop",
+      },
+    );
+  });
+
+  it("covers a negative balance with a same-currency transfer coming in", () => {
+    const euro = account("eur", "EUR", { balance: -50 });
+
+    expect(closingAction(euro, [account("eur-2", "EUR")])).toEqual({
+      kind: "transfer",
+      direction: "in",
+      targetCurrency: "EUR",
+      href: "/movimientos?tipo=transfer&desde=eur-2&hacia=eur",
+    });
+  });
+
+  it("covers a negative balance with an exchange coming in", () => {
+    const euro = account("eur", "EUR", { balance: -50 });
+
+    expect(closingAction(euro, [account("cop", "COP")])).toEqual({
+      kind: "exchange",
+      direction: "in",
+      targetCurrency: "COP",
+      href: "/movimientos?tipo=exchange&desde=cop&hacia=eur",
+    });
+  });
+
+  it("has no action without another account", () => {
+    expect(closingAction(account("eur", "EUR"), [])).toEqual({ kind: "none" });
   });
 });
 
