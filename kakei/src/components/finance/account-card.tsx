@@ -23,10 +23,11 @@ const kindMeta: Record<
 
 export function AccountCard({
   account,
-  hasOtherAccount,
+  otherAccounts,
 }: {
   account: AccountBalance;
-  hasOtherAccount: boolean;
+  /** The peers this account's closing move can target. */
+  otherAccounts: AccountBalance[];
 }) {
   const meta = kindMeta[account.kind];
   const Icon = meta.icon;
@@ -84,7 +85,7 @@ export function AccountCard({
           <EditAccountDialog account={account} />
           <CloseAccountDialog
             account={account}
-            hasOtherAccount={hasOtherAccount}
+            otherAccounts={otherAccounts}
           />
         </div>
       </div>

@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { closingMove } from "@/lib/domain/accounts";
 import { formatMoney } from "@/lib/domain/money";
 import type { AccountBalance } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
@@ -22,19 +23,24 @@ import { archiveAccountAction } from "@/modules/accounts/actions";
  * Closing an account is archiving it, and the database only allows it when the
  * derived balance is exactly zero. The dialog explains the two states instead
  * of letting the action fail after confirmation.
+ *
+ * Moving the balance out is currency-bound: a transfer only works between
+ * accounts of the same currency, so an account whose currency nobody else
+ * holds can only be emptied by an exchange.
  */
 export function CloseAccountDialog({
   account,
-  hasOtherAccount,
+  otherAccounts,
 }: {
   account: AccountBalance;
-  hasOtherAccount: boolean;
+  otherAccounts: AccountBalance[];
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startArchive] = useTransition();
 
   const isEmpty = account.balance === 0;
+  const move = closingMove(account, otherAccounts);
 
   function changeOpen(nextOpen: boolean) {
     setOpen(nextOpen);
@@ -76,7 +82,9 @@ export function CloseAccountDialog({
             <DialogDescription>
               {isEmpty
                 ? "El saldo está en cero. Al cerrarla dejará de estar disponible para movimientos nuevos; los movimientos anteriores conservarán su nombre."
-                : "Una cuenta solo se cierra cuando su saldo es exactamente cero. Transfiere el saldo restante a otra cuenta y vuelve a intentarlo."}
+                : move.kind === "exchange"
+                  ? "Una cuenta solo se cierra cuando su saldo es exactamente cero. Cambia el saldo restante a otra moneda y vuelve a intentarlo."
+                  : "Una cuenta solo se cierra cuando su saldo es exactamente cero. Transfiere el saldo restante a otra cuenta y vuelve a intentarlo."}
             </DialogDescription>
           </DialogHeader>
 
@@ -94,7 +102,7 @@ export function CloseAccountDialog({
             </p>
           </div>
 
-          {!isEmpty && !hasOtherAccount && (
+          {!isEmpty && move.kind === "none" && (
             <p className="text-xs leading-5 text-muted-foreground">
               Necesitas otra cuenta para recibir el saldo.{" "}
               <Link
@@ -133,7 +141,7 @@ export function CloseAccountDialog({
               >
                 {pending ? "Cerrando…" : "Cerrar cuenta"}
               </Button>
-            ) : hasOtherAccount ? (
+            ) : move.kind === "transfer" ? (
               <Button
                 render={
                   <Link
@@ -146,10 +154,23 @@ export function CloseAccountDialog({
                 <ArrowLeftRight aria-hidden="true" />
                 Transferir saldo
               </Button>
+            ) : move.kind === "exchange" ? (
+              <Button
+                render={
+                  <Link
+                    href={`/movimientos?tipo=exchange&desde=${account.id}`}
+                  />
+                }
+                nativeButton={false}
+                onClick={() => changeOpen(false)}
+              >
+                <ArrowLeftRight aria-hidden="true" />
+                Cambiar saldo a {move.target.currency}
+              </Button>
             ) : (
               <Button type="button" disabled>
                 <ArrowLeftRight aria-hidden="true" />
-                Transferir saldo
+                Sin otra cuenta
               </Button>
             )}
           </DialogFooter>

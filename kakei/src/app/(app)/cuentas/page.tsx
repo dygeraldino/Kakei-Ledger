@@ -72,7 +72,9 @@ export default async function AccountsPage() {
               <AccountCard
                 key={account.id}
                 account={account}
-                hasOtherAccount={accounts.length > 1}
+                otherAccounts={accounts.filter(
+                  (item) => item.id !== account.id,
+                )}
               />
             ))}
           </div>

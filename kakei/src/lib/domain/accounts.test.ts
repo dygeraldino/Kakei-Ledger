@@ -1,6 +1,78 @@
 import { describe, expect, it } from "vitest";
 
-import { impliedOpening } from "./accounts";
+import { closingMove, impliedOpening } from "./accounts";
+import type { AccountBalance, SupportedCurrency } from "./types";
+
+function account(
+  id: string,
+  currency: SupportedCurrency,
+  archivedAt: string | null = null,
+): AccountBalance {
+  return {
+    id,
+    name: id,
+    kind: "bank",
+    currency,
+    balance: 100,
+    openingBalance: 0,
+    notes: null,
+    archivedAt,
+  };
+}
+
+describe("closingMove", () => {
+  it("prefers a transfer when another account shares the currency", () => {
+    const euro = account("eur", "EUR");
+    const target = account("eur-2", "EUR");
+
+    expect(closingMove(euro, [account("usd", "USD"), target])).toEqual({
+      kind: "transfer",
+      target,
+    });
+  });
+
+  it("falls back to an exchange when no account shares the currency", () => {
+    const euro = account("eur", "EUR");
+    const usd = account("usd", "USD");
+
+    expect(closingMove(euro, [usd, account("cop", "COP")])).toEqual({
+      kind: "exchange",
+      target: usd,
+    });
+  });
+
+  it("reports no move when the account is the only one", () => {
+    expect(closingMove(account("eur", "EUR"), [])).toEqual({ kind: "none" });
+  });
+
+  it("never targets itself or an archived account", () => {
+    const euro = account("eur", "EUR");
+
+    expect(
+      closingMove(euro, [
+        euro,
+        account("eur-old", "EUR", "2026-01-01T00:00:00Z"),
+      ]),
+    ).toEqual({ kind: "none" });
+
+    expect(
+      closingMove(euro, [
+        account("eur-old", "EUR", "2026-01-01T00:00:00Z"),
+        account("cop", "COP"),
+      ]),
+    ).toEqual({ kind: "exchange", target: account("cop", "COP") });
+  });
+
+  it("keeps the first peer of each kind", () => {
+    const euro = account("eur", "EUR");
+    const firstCop = account("cop-1", "COP");
+
+    expect(closingMove(euro, [firstCop, account("cop-2", "COP")])).toEqual({
+      kind: "exchange",
+      target: firstCop,
+    });
+  });
+});
 
 describe("impliedOpening", () => {
   it("keeps the opening when the stated balance matches today", () => {
