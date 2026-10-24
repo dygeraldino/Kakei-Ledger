@@ -38,8 +38,9 @@ export default async function CategoriesPage() {
       </div>
 
       <p className="text-xs leading-5 text-muted-foreground">
-        Las donaciones pueden llevar una categoría de gasto. Las transferencias
-        no llevan categoría: solo mueven dinero entre tus cuentas.
+        Las donaciones pueden llevar una categoría de gasto. Las transferencias y
+        los cambios de divisas no llevan categoría ni etiquetas: solo mueven
+        dinero entre tus cuentas.
       </p>
 
       <TagPanel tags={tags} />
