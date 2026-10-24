@@ -614,7 +614,9 @@ export function TransactionForm({
               Cambio de divisas
             </legend>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            {/* One column: the form lives in a 380px sidebar, and two
+                columns truncate "Cuenta · MONEDA" inside the selects. */}
+            <div className="space-y-3">
               {accountField}
               {amountField}
               {destinationField}
