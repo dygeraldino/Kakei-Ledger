@@ -8,9 +8,11 @@ import {
   type PeriodAnalytics,
 } from "@/lib/domain/metrics";
 import { periodPresets } from "@/lib/domain/periods";
+import { supportedCurrencies } from "@/lib/domain/types";
 
 export const periodPresetSchema = z.enum(periodPresets);
 export const categoryMetricSchema = z.enum(categoryMetrics);
+export const currencySchema = z.enum(supportedCurrencies);
 
 /**
  * URL state for /metricas. Invalid manual input falls back instead of throwing
@@ -21,6 +23,9 @@ export const metricsSearchParamsSchema = z.object({
   desde: z.iso.date().optional().catch(undefined),
   hasta: z.iso.date().optional().catch(undefined),
   cta: z.uuid().optional().catch(undefined),
+  // Aggregates are always computed for a single currency. A missing or unknown
+  // value falls back to the user's default currency inside the page.
+  moneda: currencySchema.optional().catch(undefined),
   tipo: categoryMetricSchema.catch("gastos").default("gastos"),
   cat: z
     .union([z.uuid(), z.literal("none")])

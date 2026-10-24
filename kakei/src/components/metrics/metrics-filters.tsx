@@ -15,6 +15,7 @@ export function MetricsFilters({
   accounts,
   metric,
   category,
+  currency,
   error,
 }: {
   from: string;
@@ -24,6 +25,7 @@ export function MetricsFilters({
   accounts: AccountBalance[];
   metric: CategoryMetric;
   category?: string;
+  currency?: string;
   error?: string;
 }) {
   return (
@@ -40,6 +42,7 @@ export function MetricsFilters({
         <input type="hidden" name="p" value="custom" />
         <input type="hidden" name="tipo" value={metric} />
         {category && <input type="hidden" name="cat" value={category} />}
+        {currency && <input type="hidden" name="moneda" value={currency} />}
 
         <div className="space-y-1.5">
           <Label htmlFor="metrics-desde">Desde</Label>

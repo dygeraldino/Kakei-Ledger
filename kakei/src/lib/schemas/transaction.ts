@@ -65,10 +65,17 @@ export const transactionInputSchema = z
       accountId: z.uuid("La cuenta de origen no es válida"),
       counterpartAccountId: z.uuid("La cuenta de destino no es válida"),
     }),
+    z.object({
+      type: z.literal("exchange"),
+      ...commonFields,
+      counterpartAmount: amountInputSchema,
+      accountId: z.uuid("La cuenta de origen no es válida"),
+      counterpartAccountId: z.uuid("La cuenta de destino no es válida"),
+    }),
   ])
   .refine(
     (transaction) =>
-      transaction.type !== "transfer" ||
+      (transaction.type !== "transfer" && transaction.type !== "exchange") ||
       transaction.accountId !== transaction.counterpartAccountId,
     {
       message: "La cuenta de destino debe ser distinta de la de origen",

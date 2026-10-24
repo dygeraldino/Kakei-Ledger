@@ -14,8 +14,9 @@ import {
   type AnalyticsCategory,
   type CategoryMetric,
 } from "@/lib/domain/metrics";
-import { formatCop } from "@/lib/domain/money";
+import { formatMoney } from "@/lib/domain/money";
 import type { PeriodPreset } from "@/lib/domain/periods";
+import type { SupportedCurrency } from "@/lib/domain/types";
 import { metricsHref } from "@/lib/metrics-url";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ export function CategoryBars({
   from,
   to,
   accountId,
+  currency,
   selectedCategory,
   rangeLabel,
 }: {
@@ -45,6 +47,7 @@ export function CategoryBars({
   from: string;
   to: string;
   accountId?: string;
+  currency: SupportedCurrency;
   selectedCategory?: string;
   rangeLabel: string;
 }) {
@@ -75,7 +78,7 @@ export function CategoryBars({
             return (
               <Link
                 key={option}
-                href={metricsHref({ preset, from, to, accountId, metric: option })}
+                href={metricsHref({ preset, from, to, accountId, currency, metric: option })}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "inline-flex h-7 items-center rounded-md border px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
@@ -105,6 +108,7 @@ export function CategoryBars({
                 from,
                 to,
                 accountId,
+                currency,
                 metric,
                 category: row.id ?? "none",
               })}#detalle`;
@@ -127,7 +131,7 @@ export function CategoryBars({
                         {row.name}
                       </span>
                       <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
-                        {formatCop(row.amount)}
+                        {formatMoney(row.amount, currency)}
                       </span>
                     </div>
 
@@ -175,7 +179,7 @@ export function CategoryBars({
                       {other.name}
                     </span>
                     <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
-                      {formatCop(other.amount)}
+                      {formatMoney(other.amount, currency)}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">

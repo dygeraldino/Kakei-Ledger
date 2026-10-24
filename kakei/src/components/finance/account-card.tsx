@@ -8,7 +8,7 @@ import {
 import { CloseAccountDialog } from "@/components/finance/close-account-dialog";
 import { EditAccountDialog } from "@/components/finance/edit-account-dialog";
 import { accountKindLabels } from "@/lib/domain/labels";
-import { formatCop } from "@/lib/domain/money";
+import { formatMoney } from "@/lib/domain/money";
 import type { AccountBalance, AccountKind } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 
@@ -61,7 +61,7 @@ export function AccountCard({
               account.balance < 0 ? "text-expense" : "text-foreground",
             )}
           >
-            {formatCop(account.balance)}
+            {formatMoney(account.balance, account.currency)}
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
             {account.currency}
@@ -100,11 +100,11 @@ export function AccountLine({ account }: { account: AccountBalance }) {
           {account.name}
         </p>
         <p className="mt-0.5 text-[11px] text-sidebar-foreground/55">
-          {accountKindLabels[account.kind]}
+          {accountKindLabels[account.kind]} · {account.currency}
         </p>
       </div>
       <span className="shrink-0 font-mono text-sm tabular-nums text-sidebar-foreground">
-        {formatCop(account.balance)}
+        {formatMoney(account.balance, account.currency)}
       </span>
     </li>
   );

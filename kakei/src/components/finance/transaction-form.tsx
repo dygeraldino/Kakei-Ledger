@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useId, useState } from "react";
+import { useActionState, useEffect, useId, useMemo, useState } from "react";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
   HeartHandshake,
+  Repeat,
   type LucideIcon,
 } from "lucide-react";
 
@@ -21,9 +22,21 @@ import {
   transactionTypeActionLabels,
   transactionTypeLabels,
 } from "@/lib/domain/labels";
+import {
+  amountCentsFor,
+  counterpartCents,
+  formatAmount,
+  formatRate,
+  parseAmountCents,
+  parseRateMicros,
+  rateAsNumber,
+  rateMicrosFor,
+} from "@/lib/domain/exchange";
+import { formatExchangeRate } from "@/lib/domain/transactions";
 import type {
   AccountBalance,
   CategorySummary,
+  SupportedCurrency,
   TagSummary,
   TransactionDisplay,
   TransactionType,
@@ -42,6 +55,7 @@ const typeMeta: Record<
   income: { icon: ArrowDownLeft, className: "text-income" },
   donation: { icon: HeartHandshake, className: "text-donation" },
   transfer: { icon: ArrowLeftRight, className: "text-primary" },
+  exchange: { icon: Repeat, className: "text-primary" },
 };
 
 const typeOrder: TransactionType[] = [
@@ -49,10 +63,58 @@ const typeOrder: TransactionType[] = [
   "income",
   "donation",
   "transfer",
+  "exchange",
 ];
 
 function expectedKindFor(type: TransactionType) {
   return type === "income" ? "income" : "expense";
+}
+
+function isInternalType(type: TransactionType) {
+  return type === "transfer" || type === "exchange";
+}
+
+/**
+ * Accounts a movement of this type can target. A transfer stays inside one
+ * currency; an exchange is defined by the two currencies differing, so each
+ * type only offers the destinations the database will accept.
+ */
+function destinationsFor(
+  accounts: AccountBalance[],
+  type: TransactionType,
+  sourceId: string,
+): AccountBalance[] {
+  if (!isInternalType(type)) {
+    return [];
+  }
+
+  const source = accounts.find((account) => account.id === sourceId);
+  if (!source) {
+    return [];
+  }
+
+  return accounts.filter(
+    (account) =>
+      account.id !== sourceId &&
+      (type === "transfer"
+        ? account.currency === source.currency
+        : account.currency !== source.currency),
+  );
+}
+
+function hasSameCurrencyPair(accounts: AccountBalance[]) {
+  return accounts.some((account) =>
+    accounts.some(
+      (other) => other.id !== account.id && other.currency === account.currency,
+    ),
+  );
+}
+
+function hasDifferentCurrencyPair(accounts: AccountBalance[]) {
+  return (
+    new Set(accounts.map((account) => account.currency)).size > 1 &&
+    accounts.length > 1
+  );
 }
 
 export function TransactionForm({
@@ -109,6 +171,9 @@ export function TransactionForm({
       ]
     : activeTags;
 
+  const transferPossible = hasSameCurrencyPair(availableAccounts);
+  const exchangePossible = hasDifferentCurrencyPair(availableAccounts);
+
   const startingAccount = editing
     ? availableAccounts.find(
         (account) => account.id === transaction.accountId,
@@ -119,15 +184,19 @@ export function TransactionForm({
 
   const startingType: TransactionType = editing
     ? transaction.type
-    : initialType === "transfer" && availableAccounts.length < 2
+    : initialType === "transfer" && !transferPossible
       ? "expense"
-      : initialType;
+      : initialType === "exchange" && !exchangePossible
+        ? "expense"
+        : initialType;
 
   const startingCounterpart = editing
     ? (transaction.counterpartAccountId ?? "")
-    : (availableAccounts.find(
-        (account) => account.id !== startingAccount?.id,
-      )?.id ?? "");
+    : (destinationsFor(
+        availableAccounts,
+        startingType,
+        startingAccount?.id ?? "",
+      )[0]?.id ?? "");
 
   const [state, action, pending] = useActionState(
     editing ? updateTransactionAction : createTransactionAction,
@@ -142,6 +211,18 @@ export function TransactionForm({
   const [categoryId, setCategoryId] = useState(
     editing ? (transaction.categoryId ?? "") : "",
   );
+  const [amount, setAmount] = useState(
+    editing ? String(transaction.amount) : "",
+  );
+  const [counterpartAmount, setCounterpartAmount] = useState(
+    editing && transaction.counterpartAmount !== null
+      ? String(transaction.counterpartAmount)
+      : "",
+  );
+  // Modo A leaves the rate derived from the two amounts. Modo B locks a rate
+  // and derives whichever amount the user is not typing.
+  const [rate, setRate] = useState("");
+  const [rateLocked, setRateLocked] = useState(false);
   // React resets the form after a successful action, including its hidden
   // inputs. Remounting the picker clears its chips at the same moment.
   const [formReset, setFormReset] = useState(0);
@@ -149,6 +230,42 @@ export function TransactionForm({
   useEffect(() => {
     if (state.status === "success" && onSuccess) onSuccess();
   }, [state.status, onSuccess]);
+
+  // React resets the form after a successful action; the controlled exchange
+  // fields have to clear at the same moment, so they are reset here instead of
+  // in an effect that would re-render twice.
+  function resetForm() {
+    setFormReset((reset) => reset + 1);
+
+    if (editing) return;
+
+    setAmount("");
+    setCounterpartAmount("");
+    setRate("");
+    setRateLocked(false);
+  }
+
+  const isExchange = type === "exchange";
+  const isInternal = isInternalType(type);
+  const sourceAccount = availableAccounts.find(
+    (account) => account.id === accountId,
+  );
+  const destinationAccount = availableAccounts.find(
+    (account) => account.id === counterpartAccountId,
+  );
+  const sourceCurrency: SupportedCurrency = sourceAccount?.currency ?? "COP";
+  const destinationCurrency: SupportedCurrency | undefined =
+    destinationAccount?.currency;
+
+  // Modo A: the rate is whatever the two typed amounts imply.
+  const impliedRate = useMemo(() => {
+    const debited = parseAmountCents(amount);
+    const credited = parseAmountCents(counterpartAmount);
+
+    if (debited === null || credited === null) return null;
+
+    return rateMicrosFor(debited, credited);
+  }, [amount, counterpartAmount]);
 
   if (availableAccounts.length === 0) {
     return (
@@ -176,9 +293,10 @@ export function TransactionForm({
   const categoryOptions = availableCategories.filter(
     (category) => category.kind === expectedKind,
   );
-  const isTransfer = type === "transfer";
-  const destinationAccounts = availableAccounts.filter(
-    (account) => account.id !== accountId,
+  const destinationAccounts = destinationsFor(
+    availableAccounts,
+    type,
+    accountId,
   );
   const hasClosedAccount =
     editing &&
@@ -189,17 +307,47 @@ export function TransactionForm({
           account.id === transaction.counterpartAccountId),
     );
 
+  /** The rate the user is working with, typed in Modo B or implied in Modo A. */
+  const activeRate = rateLocked ? parseRateMicros(rate) : impliedRate;
+
+  const rateLabel =
+    activeRate !== null && destinationCurrency
+      ? `1 ${sourceCurrency} = ${formatExchangeRate(rateAsNumber(activeRate))} ${destinationCurrency}`
+      : null;
+
+  /**
+   * Keeps the destination valid for the new mode or source account. The
+   * credited amount is denominated in the destination's currency, so it is
+   * dropped when that currency changes instead of being silently reinterpreted.
+   */
+  function syncDestination(nextType: TransactionType, nextSourceId: string) {
+    const options = destinationsFor(availableAccounts, nextType, nextSourceId);
+    const nextCounterpart = options.some(
+      (account) => account.id === counterpartAccountId,
+    )
+      ? counterpartAccountId
+      : (options[0]?.id ?? "");
+
+    const currencyOf = (id: string) =>
+      availableAccounts.find((account) => account.id === id)?.currency;
+    const previousCurrency = currencyOf(counterpartAccountId);
+    const nextCurrency = currencyOf(nextCounterpart);
+
+    if (nextCounterpart !== counterpartAccountId) {
+      setCounterpartAccountId(nextCounterpart);
+    }
+
+    if (nextCurrency !== previousCurrency) {
+      setCounterpartAmount("");
+    }
+  }
+
   function changeType(nextType: TransactionType) {
     setType(nextType);
 
-    if (nextType === "transfer") {
+    if (isInternalType(nextType)) {
       setCategoryId("");
-      if (!counterpartAccountId || counterpartAccountId === accountId) {
-        setCounterpartAccountId(
-          availableAccounts.find((account) => account.id !== accountId)?.id ??
-            "",
-        );
-      }
+      syncDestination(nextType, accountId);
       return;
     }
 
@@ -213,14 +361,178 @@ export function TransactionForm({
 
   function changeAccount(nextAccountId: string) {
     setAccountId(nextAccountId);
-    if (counterpartAccountId === nextAccountId) {
-      setCounterpartAccountId(
-        availableAccounts.find(
-          (account) => account.id !== nextAccountId,
-        )?.id ?? "",
-      );
+
+    if (!isInternal) return;
+
+    syncDestination(type, nextAccountId);
+  }
+
+  function changeCounterpart(nextId: string) {
+    setCounterpartAccountId(nextId);
+
+    const destination = availableAccounts.find(
+      (account) => account.id === nextId,
+    );
+    const debited = parseAmountCents(amount);
+    const micros = parseRateMicros(rate);
+
+    // The credited amount belongs to the previous destination's currency, so
+    // it can only survive a currency change through a fixed rate.
+    if (destination && destination.currency !== destinationCurrency) {
+      if (rateLocked && debited !== null && micros !== null) {
+        const credited = counterpartCents(debited, micros);
+        setCounterpartAmount(credited > 0n ? formatAmount(credited) : "");
+      } else {
+        setCounterpartAmount("");
+      }
     }
   }
+
+  function changeAmount(nextAmount: string) {
+    setAmount(nextAmount);
+
+    if (!rateLocked) return;
+
+    const debited = parseAmountCents(nextAmount);
+    const micros = parseRateMicros(rate);
+
+    if (debited === null || micros === null) return;
+
+    const credited = counterpartCents(debited, micros);
+    if (credited > 0n) {
+      setCounterpartAmount(formatAmount(credited));
+    }
+  }
+
+  function changeCounterpartAmount(nextAmount: string) {
+    setCounterpartAmount(nextAmount);
+
+    if (!rateLocked) return;
+
+    const credited = parseAmountCents(nextAmount);
+    const micros = parseRateMicros(rate);
+
+    if (credited === null || micros === null) return;
+
+    const debited = amountCentsFor(credited, micros);
+    if (debited !== null && debited > 0n) {
+      setAmount(formatAmount(debited));
+    }
+  }
+
+  function changeRate(nextRate: string) {
+    setRate(nextRate);
+
+    const micros = parseRateMicros(nextRate);
+    const debited = parseAmountCents(amount);
+
+    if (micros === null || debited === null) return;
+
+    const credited = counterpartCents(debited, micros);
+    if (credited > 0n) {
+      setCounterpartAmount(formatAmount(credited));
+    }
+  }
+
+  function toggleRateLock() {
+    setRateLocked((locked) => {
+      if (!locked && impliedRate !== null) {
+        setRate(formatRate(impliedRate));
+      }
+
+      return !locked;
+    });
+  }
+
+  const amountField = (
+    <div>
+      <Label htmlFor={`${formId}-amount`}>
+        {isExchange ? `Monto a debitar (${sourceCurrency})` : "Importe"}
+      </Label>
+      <div className="relative mt-1.5">
+        <span
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-xs text-muted-foreground"
+          aria-hidden="true"
+        >
+          {sourceCurrency}
+        </span>
+        <Input
+          id={`${formId}-amount`}
+          name="amount"
+          required
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0"
+          value={amount}
+          onChange={(event) => changeAmount(event.target.value)}
+          className="h-10 pl-12 font-mono text-base tabular-nums"
+          aria-invalid={Boolean(state.fieldErrors?.amount)}
+        />
+      </div>
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        Sin puntos de miles. Puedes usar coma o punto para los decimales.
+      </p>
+      <FieldError message={state.fieldErrors?.amount?.[0]} />
+    </div>
+  );
+
+  const accountField = (
+    <div>
+      <Label htmlFor={`${formId}-account`}>
+        {isExchange ? "Cuenta origen" : isInternal ? "Desde" : "Cuenta"}
+      </Label>
+      <NativeSelect
+        id={`${formId}-account`}
+        name="accountId"
+        value={accountId}
+        onChange={(event) => changeAccount(event.target.value)}
+        className="mt-1.5"
+        aria-invalid={Boolean(state.fieldErrors?.accountId)}
+      >
+        {availableAccounts.map((account) => (
+          <option key={account.id} value={account.id}>
+            {account.name} · {account.currency}
+            {account.archivedAt ? " (cerrada)" : ""}
+          </option>
+        ))}
+      </NativeSelect>
+      <FieldError message={state.fieldErrors?.accountId?.[0]} />
+    </div>
+  );
+
+  const destinationField = (
+    <div>
+      <Label htmlFor={`${formId}-counterpart`}>
+        {isExchange
+          ? `Cuenta destino${destinationCurrency ? ` (${destinationCurrency})` : ""}`
+          : "Hacia"}
+      </Label>
+      <NativeSelect
+        id={`${formId}-counterpart`}
+        name="counterpartAccountId"
+        value={counterpartAccountId}
+        onChange={(event) => changeCounterpart(event.target.value)}
+        className="mt-1.5"
+        aria-invalid={Boolean(state.fieldErrors?.counterpartAccountId)}
+      >
+        <option value="">Elige una cuenta</option>
+        {destinationAccounts.map((account) => (
+          <option key={account.id} value={account.id}>
+            {account.name} · {account.currency}
+            {account.archivedAt ? " (cerrada)" : ""}
+          </option>
+        ))}
+      </NativeSelect>
+      {destinationAccounts.length === 0 && (
+        <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+          {isExchange
+            ? "Necesitas una cuenta en otra moneda para registrar un cambio."
+            : "Necesitas otra cuenta en la misma moneda para transferir."}
+        </p>
+      )}
+      <FieldError message={state.fieldErrors?.counterpartAccountId?.[0]} />
+    </div>
+  );
 
   const content = (
     <>
@@ -239,7 +551,7 @@ export function TransactionForm({
 
       <form
         action={action}
-        onReset={() => setFormReset((reset) => reset + 1)}
+        onReset={resetForm}
         className={cn("space-y-4", !embedded && "mt-5")}
       >
         {editing && <input type="hidden" name="id" value={transaction.id} />}
@@ -260,7 +572,10 @@ export function TransactionForm({
             {typeOrder.map((option) => {
               const meta = typeMeta[option];
               const Icon = meta.icon;
-              const disabled = option === "transfer" && availableAccounts.length < 2;
+              const unavailable =
+                (option === "transfer" && !transferPossible) ||
+                (option === "exchange" && !exchangePossible);
+              const disabled = unavailable && option !== type;
 
               return (
                 <label
@@ -293,126 +608,160 @@ export function TransactionForm({
           <FieldError message={state.fieldErrors?.type?.[0]} />
         </fieldset>
 
-        <div>
-          <Label htmlFor={`${formId}-amount`}>Importe</Label>
-          <div className="relative mt-1.5">
-            <span
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-sm text-muted-foreground"
-              aria-hidden="true"
-            >
-              $
-            </span>
-            <Input
-              id={`${formId}-amount`}
-              name="amount"
-              required
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0"
-              defaultValue={editing ? String(transaction.amount) : undefined}
-              className="h-10 pl-7 font-mono text-base tabular-nums"
-              aria-invalid={Boolean(state.fieldErrors?.amount)}
-            />
-          </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            Sin puntos de miles. Puedes usar coma o punto para los decimales.
-          </p>
-          <FieldError message={state.fieldErrors?.amount?.[0]} />
-        </div>
+        {isExchange ? (
+          <fieldset className="space-y-4 rounded-lg border border-border/70 p-3">
+            <legend className="px-1 text-sm font-medium text-foreground">
+              Cambio de divisas
+            </legend>
 
-        <div>
-          <Label htmlFor={`${formId}-account`}>
-            {isTransfer ? "Desde" : "Cuenta"}
-          </Label>
-          <NativeSelect
-            id={`${formId}-account`}
-            name="accountId"
-            value={accountId}
-            onChange={(event) => changeAccount(event.target.value)}
-            className="mt-1.5"
-            aria-invalid={Boolean(state.fieldErrors?.accountId)}
-          >
-            {availableAccounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-                {account.archivedAt ? " (cerrada)" : ""}
-              </option>
-            ))}
-          </NativeSelect>
-          <FieldError message={state.fieldErrors?.accountId?.[0]} />
-        </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {accountField}
+              {amountField}
+              {destinationField}
 
-        {isTransfer ? (
-          <div>
-            <Label htmlFor={`${formId}-counterpart`}>Hacia</Label>
-            <NativeSelect
-              id={`${formId}-counterpart`}
-              name="counterpartAccountId"
-              value={counterpartAccountId}
-              onChange={(event) =>
-                setCounterpartAccountId(event.target.value)
-              }
-              className="mt-1.5"
-              aria-invalid={Boolean(state.fieldErrors?.counterpartAccountId)}
-            >
-              <option value="">Elige una cuenta</option>
-              {destinationAccounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                  {account.archivedAt ? " (cerrada)" : ""}
-                </option>
-              ))}
-            </NativeSelect>
-            <FieldError
-              message={state.fieldErrors?.counterpartAccountId?.[0]}
-            />
-          </div>
-        ) : (
-          <div>
-            <div className="flex items-baseline justify-between gap-3">
-              <Label htmlFor={`${formId}-category`}>Categoría</Label>
-              <a
-                href="/categorias"
-                className="text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-              >
-                Gestionar
-              </a>
+              <div>
+                <Label htmlFor={`${formId}-counterpart-amount`}>
+                  Monto a acreditar
+                  {destinationCurrency ? ` (${destinationCurrency})` : ""}
+                </Label>
+                <div className="relative mt-1.5">
+                  <span
+                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-xs text-muted-foreground"
+                    aria-hidden="true"
+                  >
+                    {destinationCurrency ?? "—"}
+                  </span>
+                  <Input
+                    id={`${formId}-counterpart-amount`}
+                    name="counterpartAmount"
+                    required
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="0"
+                    value={counterpartAmount}
+                    onChange={(event) =>
+                      changeCounterpartAmount(event.target.value)
+                    }
+                    className="h-10 pl-12 font-mono text-base tabular-nums"
+                    aria-invalid={Boolean(state.fieldErrors?.counterpartAmount)}
+                  />
+                </div>
+                <FieldError
+                  message={state.fieldErrors?.counterpartAmount?.[0]}
+                />
+              </div>
             </div>
-            <NativeSelect
-              id={`${formId}-category`}
-              name="categoryId"
-              value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
-              className="mt-1.5"
-              aria-invalid={Boolean(state.fieldErrors?.categoryId)}
-            >
-              <option value="">Sin categoría</option>
-              {categoryOptions.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                  {category.archivedAt ? " (archivada)" : ""}
-                </option>
-              ))}
-            </NativeSelect>
-            {categoryOptions.length === 0 && (
-              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                No hay categorías de{" "}
-                {expectedKind === "income" ? "ingreso" : "gasto"} todavía.
-                Puedes guardar el movimiento sin categoría o{" "}
-                <a
-                  href="/categorias"
-                  className="underline underline-offset-2 hover:text-foreground"
+
+            <div>
+              <div className="flex items-baseline justify-between gap-3">
+                <Label htmlFor={`${formId}-rate`}>Tasa de cambio</Label>
+                <Button
+                  type="button"
+                  variant={rateLocked ? "default" : "ghost"}
+                  size="sm"
+                  onClick={toggleRateLock}
+                  aria-pressed={rateLocked}
+                  className="h-7 gap-1.5 px-2 text-[11px]"
                 >
-                  crear una
-                </a>
-                .
+                  {rateLocked ? "Tasa fija" : "Fijar tasa"}
+                </Button>
+              </div>
+              <Input
+                id={`${formId}-rate`}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="Ej. 3900"
+                value={
+                  rateLocked
+                    ? rate
+                    : impliedRate !== null
+                      ? formatRate(impliedRate)
+                      : ""
+                }
+                onChange={(event) => changeRate(event.target.value)}
+                readOnly={!rateLocked}
+                className={cn(
+                  "mt-1.5 h-10 font-mono text-base tabular-nums",
+                  !rateLocked && "bg-muted/40",
+                )}
+                aria-describedby={`${formId}-rate-hint`}
+              />
+              <p
+                id={`${formId}-rate-hint`}
+                className="mt-1 text-[11px] leading-5 text-muted-foreground"
+              >
+                {rateLocked
+                  ? "La tasa manda: al escribir un monto, el otro se calcula."
+                  : "Escribe ambos montos y la tasa se calcula sola."}
+                {rateLabel ? (
+                  <span className="ml-1 font-medium text-foreground">
+                    {rateLabel}
+                  </span>
+                ) : null}
               </p>
+            </div>
+
+            <p className="text-[11px] leading-5 text-muted-foreground">
+              El cambio se registra como una sola operación: resta el monto
+              debitado de la cuenta origen y suma el acreditado en la destino.
+              No lleva categoría ni etiquetas.
+            </p>
+          </fieldset>
+        ) : (
+          <>
+            {amountField}
+            {accountField}
+
+            {isInternal ? (
+              destinationField
+            ) : (
+              <div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <Label htmlFor={`${formId}-category`}>Categoría</Label>
+                  <a
+                    href="/categorias"
+                    className="text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                  >
+                    Gestionar
+                  </a>
+                </div>
+                <NativeSelect
+                  id={`${formId}-category`}
+                  name="categoryId"
+                  value={categoryId}
+                  onChange={(event) => setCategoryId(event.target.value)}
+                  className="mt-1.5"
+                  aria-invalid={Boolean(state.fieldErrors?.categoryId)}
+                >
+                  <option value="">Sin categoría</option>
+                  {categoryOptions.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                      {category.archivedAt ? " (archivada)" : ""}
+                    </option>
+                  ))}
+                </NativeSelect>
+                {categoryOptions.length === 0 && (
+                  <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
+                    No hay categorías de{" "}
+                    {expectedKind === "income" ? "ingreso" : "gasto"} todavía.
+                    Puedes guardar el movimiento sin categoría o{" "}
+                    <a
+                      href="/categorias"
+                      className="underline underline-offset-2 hover:text-foreground"
+                    >
+                      crear una
+                    </a>
+                    .
+                  </p>
+                )}
+                <FieldError message={state.fieldErrors?.categoryId?.[0]} />
+              </div>
             )}
-            <FieldError message={state.fieldErrors?.categoryId?.[0]} />
-          </div>
+          </>
         )}
 
-        {!isTransfer && (
+        {!isInternal && (
           <TagPicker
             key={formReset}
             tags={availableTags}

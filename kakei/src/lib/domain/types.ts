@@ -4,6 +4,21 @@ export type AccountKind = (typeof accountKinds)[number];
 export const categoryKinds = ["income", "expense"] as const;
 export type CategoryKind = (typeof categoryKinds)[number];
 
+export const supportedCurrencies = [
+  "COP",
+  "USD",
+  "EUR",
+  "MXN",
+  "BRL",
+  "GBP",
+  "JPY",
+  "CLP",
+  "PEN",
+  "ARS",
+  "CAD",
+] as const;
+export type SupportedCurrency = (typeof supportedCurrencies)[number];
+
 /** A movement can carry up to this many tags; the form and the schema agree. */
 export const MAX_TRANSACTION_TAGS = 10;
 
@@ -12,6 +27,7 @@ export const transactionTypes = [
   "expense",
   "donation",
   "transfer",
+  "exchange",
 ] as const;
 export type TransactionType = (typeof transactionTypes)[number];
 
@@ -19,7 +35,7 @@ export type AccountBalance = {
   id: string;
   name: string;
   kind: AccountKind;
-  currency: string;
+  currency: SupportedCurrency;
   balance: number;
   openingBalance: number;
   notes: string | null;
@@ -50,6 +66,7 @@ export type TransactionRow = {
   id: string;
   type: TransactionType;
   amount: number;
+  counterpartAmount: number | null;
   occurredOn: string;
   note: string | null;
   accountId: string;
@@ -63,9 +80,15 @@ export type MonthlySummary = {
   expenses: number;
   donations: number;
   movements: number;
+  currency?: SupportedCurrency;
 };
 
-export type TransactionTone = "income" | "expense" | "donation" | "transfer";
+export type TransactionTone =
+  | "income"
+  | "expense"
+  | "donation"
+  | "transfer"
+  | "exchange";
 
 export type TransactionDisplay = {
   id: string;
@@ -76,8 +99,12 @@ export type TransactionDisplay = {
   note: string | null;
   date: string;
   amount: number;
+  counterpartAmount: number | null;
   signedAmount: number;
   amountLabel: string;
+  currency: SupportedCurrency;
+  counterpartCurrency: SupportedCurrency | null;
+  exchangeRateLabel: string | null;
   accountId: string;
   counterpartAccountId: string | null;
   categoryId: string | null;

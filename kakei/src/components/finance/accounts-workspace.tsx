@@ -9,10 +9,16 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { IDLE_FORM_STATE } from "@/lib/action-state";
-import { accountKindLabels } from "@/lib/domain/labels";
-import { accountKinds, type AccountKind } from "@/lib/domain/types";
+import { accountKindLabels, currencyLabels } from "@/lib/domain/labels";
+import {
+  accountKinds,
+  supportedCurrencies,
+  type AccountKind,
+  type SupportedCurrency,
+} from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 import { createAccountAction } from "@/modules/accounts/actions";
 
@@ -22,6 +28,7 @@ function NewAccountForm({ onDone }: { onDone: () => void }) {
     IDLE_FORM_STATE,
   );
   const formId = useId();
+  const [currency, setCurrency] = useState<SupportedCurrency>("COP");
 
   useEffect(() => {
     if (state.status === "success") onDone();
@@ -97,15 +104,40 @@ function NewAccountForm({ onDone }: { onDone: () => void }) {
         </fieldset>
 
         <div>
+          <Label htmlFor={`${formId}-currency`}>Moneda</Label>
+          <NativeSelect
+            id={`${formId}-currency`}
+            name="currency"
+            value={currency}
+            onChange={(event) =>
+              setCurrency(event.target.value as SupportedCurrency)
+            }
+            className="mt-1.5"
+            aria-invalid={Boolean(state.fieldErrors?.currency)}
+          >
+            {supportedCurrencies.map((option) => (
+              <option key={option} value={option}>
+                {currencyLabels[option]}
+              </option>
+            ))}
+          </NativeSelect>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            La moneda se fija aquí y no se puede cambiar después: los saldos
+            históricos dejarían de cuadrar.
+          </p>
+          <FieldError message={state.fieldErrors?.currency?.[0]} />
+        </div>
+
+        <div>
           <Label htmlFor={`${formId}-opening-balance`}>
             Saldo inicial <span className="font-normal text-muted-foreground">(opcional)</span>
           </Label>
           <div className="relative mt-1.5">
             <span
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-sm text-muted-foreground"
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-xs text-muted-foreground"
               aria-hidden="true"
             >
-              $
+              {currency}
             </span>
             <Input
               id={`${formId}-opening-balance`}
@@ -113,7 +145,7 @@ function NewAccountForm({ onDone }: { onDone: () => void }) {
               inputMode="decimal"
               autoComplete="off"
               placeholder="0"
-              className="h-10 pl-7 font-mono text-base tabular-nums"
+              className="h-10 pl-12 font-mono text-base tabular-nums"
               aria-invalid={Boolean(state.fieldErrors?.openingBalance)}
             />
           </div>

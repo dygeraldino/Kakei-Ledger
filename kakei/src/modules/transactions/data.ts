@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type {
   MonthlySummary,
+  SupportedCurrency,
   TransactionRow,
   TransactionTag,
   TransactionType,
@@ -16,13 +17,14 @@ import type { Database } from "@/lib/supabase/database.types";
 type Client = SupabaseClient<Database>;
 
 const transactionColumns =
-  "id, type, amount, occurred_on, note, account_id, counterpart_account_id, category_id";
+  "id, type, amount, counterpart_amount, occurred_on, note, account_id, counterpart_account_id, category_id";
 
 type TransactionRecord = Pick<
   Database["public"]["Tables"]["transactions"]["Row"],
   | "id"
   | "type"
   | "amount"
+  | "counterpart_amount"
   | "occurred_on"
   | "note"
   | "account_id"
@@ -38,6 +40,8 @@ function mapTransaction(
     id: row.id,
     type: row.type as TransactionType,
     amount: Number(row.amount),
+    counterpartAmount:
+      row.counterpart_amount != null ? Number(row.counterpart_amount) : null,
     occurredOn: row.occurred_on,
     note: row.note,
     accountId: row.account_id,
@@ -121,10 +125,16 @@ export async function listRecentTransactions(
 export type TransactionPageFilters = {
   from: string;
   to: string;
-  type: Exclude<TransactionType, "transfer">;
+  type: Exclude<TransactionType, "transfer" | "exchange">;
   /** A category id, null for "without category", or "none" as the URL hint. */
   categoryId: string | null | "none";
   accountId?: string;
+  /**
+   * Restricts the detail to a set of accounts when no single account is
+   * chosen. /metricas uses it to keep the drill inside one currency, so the
+   * detail list can never show rows the aggregates left out.
+   */
+  accountIds?: string[];
   page?: number;
   pageSize?: number;
 };
@@ -149,6 +159,15 @@ export async function listTransactionPage(
 ): Promise<TransactionPage> {
   const pageSize = Math.max(1, Math.min(filters.pageSize ?? 20, 100));
 
+  // No account in that currency means no rows; skip the query entirely.
+  if (
+    !filters.accountId &&
+    filters.accountIds !== undefined &&
+    filters.accountIds.length === 0
+  ) {
+    return { rows: [], page: 1, pageCount: 1, total: 0, pageSize };
+  }
+
   let countQuery = client
     .from("transactions")
     .select("id", { count: "exact", head: true })
@@ -164,6 +183,8 @@ export async function listTransactionPage(
 
   if (filters.accountId) {
     countQuery = countQuery.eq("account_id", filters.accountId);
+  } else if (filters.accountIds) {
+    countQuery = countQuery.in("account_id", filters.accountIds);
   }
 
   const { count, error: countError } = await countQuery;
@@ -194,6 +215,8 @@ export async function listTransactionPage(
 
   if (filters.accountId) {
     query = query.eq("account_id", filters.accountId);
+  } else if (filters.accountIds) {
+    query = query.in("account_id", filters.accountIds);
   }
 
   const offset = (page - 1) * pageSize;
@@ -217,24 +240,32 @@ export async function listTransactionPage(
   };
 }
 
+/**
+ * monthly_summaries holds one row per owner, month AND currency, so the month
+ * alone is ambiguous: asking for it without a currency would return several
+ * rows. The currency is required on purpose.
+ */
 export async function getMonthlySummary(
   client: Client,
   month: string,
+  currency: string,
 ): Promise<MonthlySummary> {
   const { data, error } = await client
     .from("monthly_summaries")
-    .select("income, expenses, donations, movements")
+    .select("income, expenses, donations, movements, currency")
     .eq("month", month)
+    .eq("currency", currency)
     .maybeSingle();
 
   if (error) throw error;
-  if (!data) return EMPTY_MONTHLY_SUMMARY;
+  if (!data) return { ...EMPTY_MONTHLY_SUMMARY, currency: currency as SupportedCurrency };
 
   return {
     income: Number(data.income ?? 0),
     expenses: Number(data.expenses ?? 0),
     donations: Number(data.donations ?? 0),
     movements: Number(data.movements ?? 0),
+    currency: (data.currency ?? "COP") as SupportedCurrency,
   };
 }
 
@@ -249,19 +280,22 @@ export async function createTransaction(
   input: TransactionInput,
 ) {
   const parsed = transactionInputSchema.parse(input);
-  const isTransfer = parsed.type === "transfer";
+  const isInternal = parsed.type === "transfer" || parsed.type === "exchange";
+  const counterpartAmount =
+    parsed.type === "exchange" ? parsed.counterpartAmount : undefined;
 
   const { data, error } = await client.rpc("create_transaction_with_tags", {
     p_type: parsed.type,
     p_amount: parsed.amount,
     p_account_id: parsed.accountId,
-    p_counterpart_account_id: isTransfer
+    p_counterpart_account_id: isInternal
       ? parsed.counterpartAccountId
       : undefined,
-    p_category_id: isTransfer ? undefined : (parsed.categoryId ?? undefined),
+    p_category_id: isInternal ? undefined : (parsed.categoryId ?? undefined),
     p_occurred_on: parsed.occurredOn,
     p_note: parsed.note ?? undefined,
-    p_tag_ids: isTransfer ? [] : parsed.tagIds,
+    p_tag_ids: isInternal ? [] : parsed.tagIds,
+    p_counterpart_amount: counterpartAmount,
   });
 
   if (error) throw error;
@@ -279,20 +313,23 @@ export async function updateTransaction(
   input: TransactionInput,
 ) {
   const parsed = transactionInputSchema.parse(input);
-  const isTransfer = parsed.type === "transfer";
+  const isInternal = parsed.type === "transfer" || parsed.type === "exchange";
+  const counterpartAmount =
+    parsed.type === "exchange" ? parsed.counterpartAmount : undefined;
 
   const { data, error } = await client.rpc("update_transaction_with_tags", {
     p_transaction_id: transactionId,
     p_type: parsed.type,
     p_amount: parsed.amount,
     p_account_id: parsed.accountId,
-    p_counterpart_account_id: isTransfer
+    p_counterpart_account_id: isInternal
       ? parsed.counterpartAccountId
       : undefined,
-    p_category_id: isTransfer ? undefined : (parsed.categoryId ?? undefined),
+    p_category_id: isInternal ? undefined : (parsed.categoryId ?? undefined),
     p_occurred_on: parsed.occurredOn,
     p_note: parsed.note ?? undefined,
-    p_tag_ids: isTransfer ? [] : parsed.tagIds,
+    p_tag_ids: isInternal ? [] : parsed.tagIds,
+    p_counterpart_amount: counterpartAmount,
   });
 
   if (error) throw error;

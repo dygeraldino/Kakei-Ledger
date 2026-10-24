@@ -1,5 +1,6 @@
 import { formatDayLong, formatDayShort } from "@/lib/domain/dates";
-import { formatCop } from "@/lib/domain/money";
+import { netByCurrency } from "@/lib/domain/currency";
+import { formatMoney } from "@/lib/domain/money";
 import { groupTransactionsByDate } from "@/lib/domain/transactions";
 import type { TransactionDisplay } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
@@ -12,6 +13,7 @@ const amountTone: Record<TransactionDisplay["tone"], string> = {
   expense: "text-expense",
   donation: "text-donation",
   transfer: "text-foreground",
+  exchange: "text-foreground",
 };
 
 function TransactionRow({
@@ -56,12 +58,17 @@ function TransactionRow({
         <div className="pt-0.5 text-right">
           <p
             className={cn(
-              "font-mono text-sm tabular-nums",
+              "font-mono text-sm whitespace-nowrap tabular-nums",
               amountTone[transaction.tone],
             )}
           >
             {transaction.amountLabel}
           </p>
+          {transaction.exchangeRateLabel && (
+            <p className="mt-0.5 text-[11px] whitespace-nowrap text-muted-foreground">
+              {transaction.exchangeRateLabel}
+            </p>
+          )}
           {showDate && (
             <p className="mt-0.5 text-xs text-muted-foreground">
               {formatDayShort(transaction.date)}
@@ -114,10 +121,14 @@ export function TransactionGroupList({
   return (
     <div className="space-y-7">
       {groups.map((group) => {
-        const dayTotal = group.items.reduce(
-          (total, transaction) => total + transaction.signedAmount,
-          0,
-        );
+        // A day can mix currencies; each one keeps its own total instead of
+        // being added into a single meaningless number.
+        const dayTotals = netByCurrency(
+          group.items.map((transaction) => ({
+            currency: transaction.currency,
+            signedAmount: transaction.signedAmount,
+          })),
+        ).filter((entry) => entry.total !== 0);
 
         return (
           <section key={group.date}>
@@ -125,11 +136,22 @@ export function TransactionGroupList({
               <h2 className="text-sm font-medium text-foreground">
                 {formatDayLong(group.date)}
               </h2>
-              <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                {dayTotal === 0
-                  ? "Sin cambio"
-                  : `${dayTotal > 0 ? "+" : "−"}${formatCop(Math.abs(dayTotal))}`}
-              </span>
+              <div className="flex flex-wrap items-baseline justify-end gap-x-3 gap-y-1">
+                {dayTotals.length === 0 ? (
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                    Sin cambio
+                  </span>
+                ) : (
+                  dayTotals.map((entry) => (
+                    <span
+                      key={entry.currency}
+                      className="font-mono text-xs whitespace-nowrap tabular-nums text-muted-foreground"
+                    >
+                      {`${entry.total > 0 ? "+" : "−"}${formatMoney(Math.abs(entry.total), entry.currency)}`}
+                    </span>
+                  ))
+                )}
+              </div>
             </div>
             <TransactionList
               transactions={group.items}

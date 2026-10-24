@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CurrencyTabs } from "@/components/currency-tabs";
 import { EmptyState } from "@/components/empty-state";
 import { CategoryBars } from "@/components/metrics/category-bars";
 import { CategoryDrill } from "@/components/metrics/category-drill";
@@ -11,6 +12,7 @@ import { TrendChart } from "@/components/metrics/trend-chart";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
+import { currenciesInUse, resolveCurrency } from "@/lib/domain/currency";
 import { todayInBogota } from "@/lib/domain/dates";
 import {
   formatRangeLabel,
@@ -20,6 +22,7 @@ import {
 } from "@/lib/domain/metrics";
 import { resolvePeriod } from "@/lib/domain/periods";
 import { describeTransactions } from "@/lib/domain/transactions";
+import { supportedCurrencies } from "@/lib/domain/types";
 import { metricsHref } from "@/lib/metrics-url";
 import {
   categoryParamToDrill,
@@ -61,89 +64,75 @@ export default async function MetricsPage({
     throw new Error("No se pudo resolver el período");
   }
 
-  let drill = categoryParamToDrill(params.cat);
-  const requestedCategoryId =
-    drill && !drill.uncategorized ? drill.categoryId : null;
+  const [allAccounts, allCategories] = await Promise.all([
+    listAccounts(supabase, { includeArchived: true }),
+    listCategories(supabase, { includeArchived: true }),
+  ]);
 
-  const [allAccounts, allCategories, initialAnalytics, initialDetail] =
-    await Promise.all([
-      listAccounts(supabase, { includeArchived: true }),
-      listCategories(supabase, { includeArchived: true }),
-      getPeriodAnalytics(supabase, {
-        from: period.from,
-        to: period.to,
-        previousFrom: period.previousFrom,
-        previousTo: period.previousTo,
-        bucket: period.bucket,
-        accountId: params.cta,
-        drill,
-      }),
-      drill
-        ? listTransactionPage(supabase, {
-            from: period.from,
-            to: period.to,
-            type: metricTransactionType(params.tipo),
-            categoryId: drill.uncategorized ? "none" : drill.categoryId,
-            accountId: params.cta,
-            page: params.page,
-            pageSize: DETAIL_PAGE_SIZE,
-          })
-        : Promise.resolve(null),
-    ]);
+  // Every aggregate is computed for exactly one currency: Postgres groups by
+  // the account's currency and this page never mixes two of them.
+  const currency = resolveCurrency(params.moneda, allAccounts);
+  const currencyAccounts = allAccounts.filter(
+    (account) => account.currency === currency,
+  );
+  const currencyAccountIds = currencyAccounts.map((account) => account.id);
+  const heldCurrencies = currenciesInUse(allAccounts);
+  const tabCurrencies = supportedCurrencies.filter(
+    (option) => heldCurrencies.includes(option) || option === currency,
+  );
 
-  let analytics = initialAnalytics;
-  let detail = initialDetail;
-
+  // A hand-edited URL can name an account of another currency or a category
+  // that no longer exists. Dropping the filter is explained below.
   const accountValid =
-    !params.cta || allAccounts.some((account) => account.id === params.cta);
+    !params.cta ||
+    currencyAccounts.some((account) => account.id === params.cta);
+  const requestedDrill = categoryParamToDrill(params.cat);
+  const requestedCategoryId =
+    requestedDrill && !requestedDrill.uncategorized
+      ? requestedDrill.categoryId
+      : null;
   const categoryValid =
-    !drill ||
-    drill.uncategorized ||
+    !requestedDrill ||
+    requestedDrill.uncategorized ||
     !requestedCategoryId ||
     allCategories.some((category) => category.id === requestedCategoryId);
 
-  // A hand-edited URL can name an account or category that no longer exists.
-  // Recompute once without the bad filter instead of showing misleading zeros.
-  if (!accountValid || !categoryValid) {
-    const effectiveDrill = categoryValid ? drill : undefined;
-    const effectiveAccountId = accountValid ? params.cta : undefined;
-
-    const [nextAnalytics, nextDetail] = await Promise.all([
-      getPeriodAnalytics(supabase, {
-        from: period.from,
-        to: period.to,
-        previousFrom: period.previousFrom,
-        previousTo: period.previousTo,
-        bucket: period.bucket,
-        accountId: effectiveAccountId,
-        drill: effectiveDrill,
-      }),
-      effectiveDrill
-        ? listTransactionPage(supabase, {
-            from: period.from,
-            to: period.to,
-            type: metricTransactionType(params.tipo),
-            categoryId: effectiveDrill.uncategorized
-              ? "none"
-              : effectiveDrill.categoryId,
-            accountId: effectiveAccountId,
-            page: params.page,
-            pageSize: DETAIL_PAGE_SIZE,
-          })
-        : Promise.resolve(null),
-    ]);
-
-    analytics = nextAnalytics;
-    detail = nextDetail;
-    drill = effectiveDrill;
-  }
-
   const effectiveAccountId = accountValid ? params.cta : undefined;
-  const activeAccounts = allAccounts.filter((account) => !account.archivedAt);
+  const drill = categoryValid ? requestedDrill : undefined;
+
+  const [analytics, detail] = await Promise.all([
+    getPeriodAnalytics(supabase, {
+      from: period.from,
+      to: period.to,
+      previousFrom: period.previousFrom,
+      previousTo: period.previousTo,
+      bucket: period.bucket,
+      accountId: effectiveAccountId,
+      currency,
+      drill,
+    }),
+    drill
+      ? listTransactionPage(supabase, {
+          from: period.from,
+          to: period.to,
+          type: metricTransactionType(params.tipo),
+          categoryId: drill.uncategorized ? "none" : drill.categoryId,
+          accountId: effectiveAccountId,
+          // Without a single account, the detail stays inside the currency.
+          accountIds: currencyAccountIds,
+          page: params.page,
+          pageSize: DETAIL_PAGE_SIZE,
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const activeAccounts = currencyAccounts.filter(
+    (account) => !account.archivedAt,
+  );
   const filterAccounts = [...activeAccounts];
 
   if (effectiveAccountId) {
-    const selected = allAccounts.find(
+    const selected = currencyAccounts.find(
       (account) => account.id === effectiveAccountId,
     );
     if (selected && !filterAccounts.some((item) => item.id === selected.id)) {
@@ -160,9 +149,9 @@ export default async function MetricsPage({
   // Explain every filter that was dropped, not just the first one.
   const droppedFilterNotice =
     !accountValid && !categoryValid
-      ? "El enlace incluía una cuenta y una categoría que ya no están disponibles, así que se muestran todas las cuentas y se quitó el filtro de categoría."
+      ? `El enlace incluía una cuenta que no está en ${currency} y una categoría que ya no está disponible, así que se muestran todas las cuentas en ${currency} y se quitó el filtro de categoría.`
       : !accountValid
-        ? "El enlace incluía una cuenta que ya no está disponible, así que se muestran todas las cuentas."
+        ? `El enlace incluía una cuenta que no está en ${currency}, así que se muestran todas las cuentas de esa moneda.`
         : !categoryValid
           ? "El enlace incluía una categoría que ya no está disponible, así que se quitó ese filtro."
           : null;
@@ -180,7 +169,9 @@ export default async function MetricsPage({
     : undefined;
   const drillCategory: AnalyticsCategory | null = drill
     ? (analytics.categories.find((category) =>
-        drill?.uncategorized ? category.id === null : category.id === drill?.categoryId,
+        drill?.uncategorized
+          ? category.id === null
+          : category.id === drill?.categoryId,
       ) ?? null)
     : null;
   const drillTransactions = detail
@@ -188,7 +179,8 @@ export default async function MetricsPage({
     : [];
 
   const periodTotal = metricAmount(analytics.current, params.tipo);
-  const hasAccounts = allAccounts.length > 0;
+  const hasAnyAccount = allAccounts.length > 0;
+  const hasCurrencyAccounts = currencyAccounts.length > 0;
   const hasCurrentMovements = analytics.current.movements > 0;
 
   const widerPeriods: Array<{ preset: "90d" | "ano" | "ano-pasado"; label: string }> =
@@ -207,10 +199,10 @@ export default async function MetricsPage({
     <div className="space-y-8">
       <PageHeader
         title="Métricas"
-        description={`${rangeLabel} · comparable: ${comparisonLabel}`}
+        description={`${rangeLabel} · ${currency} · comparable: ${comparisonLabel}`}
       />
 
-      {!hasAccounts ? (
+      {!hasAnyAccount ? (
         <EmptyState
           title="Primero abre una cuenta"
           description="Las métricas se calculan a partir de tus movimientos. Cuando tengas una cuenta y registres el primer gasto, aquí aparecerán las tendencias, las categorías y las comparaciones."
@@ -226,12 +218,30 @@ export default async function MetricsPage({
       ) : (
         <>
           <div className="space-y-3">
-            <PeriodSelector
-              preset={period.preset}
-              accountId={effectiveAccountId}
-              metric={params.tipo}
-              category={drillCategoryParam}
-            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <PeriodSelector
+                preset={period.preset}
+                accountId={effectiveAccountId}
+                metric={params.tipo}
+                category={drillCategoryParam}
+                currency={currency}
+              />
+              <CurrencyTabs
+                currencies={tabCurrencies}
+                selected={currency}
+                hrefFor={(option) =>
+                  metricsHref({
+                    preset: period.preset,
+                    from: period.from,
+                    to: period.to,
+                    currency: option,
+                    metric: params.tipo,
+                    category: drillCategoryParam,
+                  })
+                }
+                label="Moneda de las métricas"
+              />
+            </div>
             <MetricsFilters
               from={period.from}
               to={period.to}
@@ -240,6 +250,7 @@ export default async function MetricsPage({
               accounts={filterAccounts}
               metric={params.tipo}
               category={drillCategoryParam}
+              currency={currency}
               error={rangeError}
             />
           </div>
@@ -250,105 +261,123 @@ export default async function MetricsPage({
             </p>
           )}
 
-          <KpiCards
-            current={analytics.current}
-            previous={analytics.previous}
-            days={period.days}
-            comparisonLabel={comparisonLabel}
-          />
-
-          {!hasCurrentMovements ? (
+          {!hasCurrencyAccounts ? (
             <EmptyState
-              title="No hay movimientos en este período"
-              description={
-                analytics.previous.movements > 0
-                  ? "El período anterior sí tiene movimientos; los indicadores de arriba los usan como referencia. Prueba una ventana más amplia."
-                  : "Cuando registres un movimiento en este rango aparecerán aquí la evolución y las categorías. Prueba una ventana más amplia o registra un gasto."
-              }
-              action={
-                <div className="flex flex-wrap gap-2">
-                  {widerPeriods.map((option) => (
-                    <Button
-                      key={option.preset}
-                      variant={option.preset === "90d" ? "default" : "outline"}
-                      render={
-                        <Link
-                          href={metricsHref({
-                            preset: option.preset,
-                            accountId: effectiveAccountId,
-                            metric: params.tipo,
-                          })}
-                        />
-                      }
-                      nativeButton={false}
-                    >
-                      {option.label}
-                    </Button>
-                  ))}
-                </div>
-              }
+              title={`No tienes cuentas en ${currency}`}
+              description="Elige otra moneda en el selector de arriba para ver sus métricas. Los importes de monedas distintas nunca se suman entre sí."
             />
           ) : (
             <>
-              <section aria-labelledby="metrics-trend">
-                <div className="flex flex-wrap items-baseline justify-between gap-3">
-                  <h2
-                    id="metrics-trend"
-                    className="text-base font-medium text-foreground"
-                  >
-                    Evolución
-                  </h2>
-                  <p className="text-xs text-muted-foreground">{rangeLabel}</p>
-                </div>
-
-                <div className="mt-3 rounded-xl border border-border bg-card p-4">
-                  <TrendChart
-                    series={analytics.series}
-                    bucket={period.bucket}
-                  />
-                </div>
-              </section>
-
-              <CategoryBars
-                categories={analytics.categories}
-                metric={params.tipo}
-                total={periodTotal}
-                preset={period.preset}
-                from={period.from}
-                to={period.to}
-                accountId={effectiveAccountId}
-                selectedCategory={drillCategoryParam}
-                rangeLabel={rangeLabel}
+              <KpiCards
+                current={analytics.current}
+                previous={analytics.previous}
+                days={period.days}
+                comparisonLabel={comparisonLabel}
+                currency={currency}
               />
 
-              {drill && drillName && drillCategoryParam && (
-                <CategoryDrill
-                  categoryName={drillName}
-                  category={drillCategory}
-                  metric={params.tipo}
-                  periodTotal={periodTotal}
-                  series={analytics.categorySeries ?? []}
-                  bucket={period.bucket}
-                  preset={period.preset}
-                  from={period.from}
-                  to={period.to}
-                  accountId={effectiveAccountId}
-                  categoryParam={drillCategoryParam}
-                  rangeLabel={rangeLabel}
-                  comparisonLabel={comparisonLabel}
-                  transactions={drillTransactions}
-                  page={detail?.page ?? 1}
-                  pageCount={detail?.pageCount ?? 1}
-                  total={detail?.total ?? 0}
+              {!hasCurrentMovements ? (
+                <EmptyState
+                  title="No hay movimientos en este período"
+                  description={
+                    analytics.previous.movements > 0
+                      ? "El período anterior sí tiene movimientos; los indicadores de arriba los usan como referencia. Prueba una ventana más amplia."
+                      : "Cuando registres un movimiento en este rango aparecerán aquí la evolución y las categorías. Prueba una ventana más amplia o registra un gasto."
+                  }
+                  action={
+                    <div className="flex flex-wrap gap-2">
+                      {widerPeriods.map((option) => (
+                        <Button
+                          key={option.preset}
+                          variant={
+                            option.preset === "90d" ? "default" : "outline"
+                          }
+                          render={
+                            <Link
+                              href={metricsHref({
+                                preset: option.preset,
+                                accountId: effectiveAccountId,
+                                currency,
+                                metric: params.tipo,
+                              })}
+                            />
+                          }
+                          nativeButton={false}
+                        >
+                          {option.label}
+                        </Button>
+                      ))}
+                    </div>
+                  }
                 />
+              ) : (
+                <>
+                  <section aria-labelledby="metrics-trend">
+                    <div className="flex flex-wrap items-baseline justify-between gap-3">
+                      <h2
+                        id="metrics-trend"
+                        className="text-base font-medium text-foreground"
+                      >
+                        Evolución
+                      </h2>
+                      <p className="text-xs text-muted-foreground">
+                        {rangeLabel}
+                      </p>
+                    </div>
+
+                    <div className="mt-3 rounded-xl border border-border bg-card p-4">
+                      <TrendChart
+                        series={analytics.series}
+                        bucket={period.bucket}
+                        currency={currency}
+                      />
+                    </div>
+                  </section>
+
+                  <CategoryBars
+                    categories={analytics.categories}
+                    metric={params.tipo}
+                    total={periodTotal}
+                    preset={period.preset}
+                    from={period.from}
+                    to={period.to}
+                    accountId={effectiveAccountId}
+                    selectedCategory={drillCategoryParam}
+                    rangeLabel={rangeLabel}
+                    currency={currency}
+                  />
+
+                  {drill && drillName && drillCategoryParam && (
+                    <CategoryDrill
+                      categoryName={drillName}
+                      category={drillCategory}
+                      metric={params.tipo}
+                      periodTotal={periodTotal}
+                      series={analytics.categorySeries ?? []}
+                      bucket={period.bucket}
+                      preset={period.preset}
+                      from={period.from}
+                      to={period.to}
+                      accountId={effectiveAccountId}
+                      categoryParam={drillCategoryParam}
+                      rangeLabel={rangeLabel}
+                      comparisonLabel={comparisonLabel}
+                      transactions={drillTransactions}
+                      page={detail?.page ?? 1}
+                      pageCount={detail?.pageCount ?? 1}
+                      total={detail?.total ?? 0}
+                      currency={currency}
+                    />
+                  )}
+                </>
               )}
             </>
           )}
 
           <p className="border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
-            Las transferencias entre tus cuentas no cuentan como ingreso ni
-            gasto. Las donaciones se muestran aparte de los gastos y sí restan
-            del balance.
+            Todo se calcula solo para {currency}. Las transferencias y los
+            cambios de divisas no cuentan como ingreso ni gasto; las donaciones
+            se muestran aparte de los gastos y sí restan del balance.
           </p>
         </>
       )}

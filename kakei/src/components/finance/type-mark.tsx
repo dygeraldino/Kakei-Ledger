@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   HeartHandshake,
+  Repeat,
   type LucideIcon,
 } from "lucide-react";
 
@@ -21,6 +22,10 @@ const toneMeta: Record<
   },
   transfer: {
     icon: ArrowLeftRight,
+    className: "bg-primary/10 text-primary",
+  },
+  exchange: {
+    icon: Repeat,
     className: "bg-primary/10 text-primary",
   },
 };

@@ -19,6 +19,7 @@ export type AnalyticsQuery = {
   previousTo: string;
   bucket: Bucket;
   accountId?: string;
+  currency?: string;
   drill?: {
     categoryId: string | null;
     uncategorized: boolean;
@@ -44,6 +45,10 @@ export async function getPeriodAnalytics(
 
   if (query.accountId) {
     args.p_account_id = query.accountId;
+  }
+
+  if (query.currency) {
+    args.p_currency = query.currency;
   }
 
   if (query.drill?.uncategorized) {

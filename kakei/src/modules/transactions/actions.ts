@@ -46,6 +46,14 @@ function transactionCandidate(formData: FormData) {
     };
   }
 
+  if (type === "exchange") {
+    return {
+      ...base,
+      counterpartAmount: normalizeAmount(formData.get("counterpartAmount")),
+      counterpartAccountId: formString(formData.get("counterpartAccountId")),
+    };
+  }
+
   return {
     ...base,
     categoryId: emptyToNull(formData.get("categoryId")),
@@ -102,7 +110,7 @@ function transactionErrorState(
   if (isDatabaseError(error, "KA005")) {
     return {
       status: "error",
-      message: "Las transferencias no llevan etiquetas.",
+      message: "Las transferencias y cambios de divisas no llevan etiquetas.",
     };
   }
 
@@ -111,6 +119,32 @@ function transactionErrorState(
       status: "error",
       message:
         "Este movimiento pertenece a una cuenta cerrada. Solo puedes cambiar la fecha, la categoría, la nota y las etiquetas.",
+    };
+  }
+
+  if (isDatabaseError(error, "KA010")) {
+    return {
+      status: "error",
+      message:
+        "Las transferencias requieren cuentas con la misma moneda. Para mover entre distintas monedas, usa Cambio de divisas.",
+      fieldErrors: {
+        counterpartAccountId: [
+          "La cuenta de destino debe tener la misma moneda que la de origen",
+        ],
+      },
+    };
+  }
+
+  if (isDatabaseError(error, "KA011")) {
+    return {
+      status: "error",
+      message:
+        "El cambio de divisas requiere cuentas con monedas distintas. Para cuentas con la misma moneda, usa Transferencia.",
+      fieldErrors: {
+        counterpartAccountId: [
+          "La cuenta de destino debe tener una moneda distinta a la de origen",
+        ],
+      },
     };
   }
 
@@ -125,10 +159,7 @@ function transactionErrorState(
     return {
       status: "error",
       message:
-        "La categoría no corresponde al tipo de movimiento. Elige otra.",
-      fieldErrors: {
-        categoryId: ["Elige una categoría compatible con el movimiento"],
-      },
+        "Revisa los datos del movimiento. La categoría o las cuentas no corresponden.",
     };
   }
 

@@ -17,8 +17,9 @@ import {
   type AnalyticsSeriesPoint,
   type CategoryMetric,
 } from "@/lib/domain/metrics";
-import { formatCompactCop, formatCop } from "@/lib/domain/money";
+import { formatCompactMoney, formatMoney } from "@/lib/domain/money";
 import type { Bucket } from "@/lib/domain/periods";
+import type { SupportedCurrency } from "@/lib/domain/types";
 
 const metricConfig: Record<
   CategoryMetric,
@@ -40,6 +41,7 @@ function ChartTooltip({
   bucket,
   labelText,
   color,
+  currency,
 }: {
   active?: boolean;
   payload?: TooltipPayloadItem[];
@@ -47,6 +49,7 @@ function ChartTooltip({
   bucket: Bucket;
   labelText: string;
   color: string;
+  currency: SupportedCurrency;
 }) {
   if (!active || !payload?.length) return null;
 
@@ -63,7 +66,7 @@ function ChartTooltip({
         />
         {labelText}
         <span className="ml-2 font-mono tabular-nums text-popover-foreground">
-          {formatCop(Number(payload[0]?.value))}
+          {formatMoney(Number(payload[0]?.value), currency)}
         </span>
       </p>
     </div>
@@ -75,11 +78,13 @@ export function CategoryTrendChart({
   bucket,
   metric,
   categoryName,
+  currency,
 }: {
   series: AnalyticsSeriesPoint[];
   bucket: Bucket;
   metric: CategoryMetric;
   categoryName: string;
+  currency: SupportedCurrency;
 }) {
   const config = metricConfig[metric];
   const labelText = `Total de ${categoryMetricLabels[metric].toLowerCase()}`;
@@ -108,7 +113,7 @@ export function CategoryTrendChart({
               interval="preserveStartEnd"
             />
             <YAxis
-              tickFormatter={(value) => formatCompactCop(Number(value))}
+              tickFormatter={(value) => formatCompactMoney(Number(value), currency)}
               tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
               tickLine={false}
               axisLine={false}
@@ -121,6 +126,7 @@ export function CategoryTrendChart({
                   bucket={bucket}
                   labelText={labelText}
                   color={config.color}
+                  currency={currency}
                 />
               }
               cursor={{ stroke: "var(--border)" }}
@@ -164,7 +170,7 @@ export function CategoryTrendChart({
                     {formatBucketLabel(point.start, bucket)}
                   </th>
                   <td className="px-3 py-1.5 text-right font-mono tabular-nums">
-                    {formatCop(point[config.key])}
+                    {formatMoney(point[config.key], currency)}
                   </td>
                 </tr>
               ))}

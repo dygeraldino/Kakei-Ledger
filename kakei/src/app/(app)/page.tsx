@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 
+import { CurrencyTabs } from "@/components/currency-tabs";
 import { AccountLine } from "@/components/finance/account-card";
 import { MonthlySummaryStrip } from "@/components/finance/monthly-summary";
 import { TransactionActionsProvider } from "@/components/finance/transaction-actions";
@@ -10,13 +11,19 @@ import { MonthStamp } from "@/components/month-stamp";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
 import {
+  currenciesInUse,
+  resolveCurrency,
+  roundAmount,
+} from "@/lib/domain/currency";
+import {
   currentMonthStart,
   formatMonthYear,
   getBogotaHour,
   greetingForHour,
 } from "@/lib/domain/dates";
-import { formatCop } from "@/lib/domain/money";
+import { formatMoney } from "@/lib/domain/money";
 import { describeTransactions } from "@/lib/domain/transactions";
+import { supportedCurrencies } from "@/lib/domain/types";
 import { listAccounts } from "@/modules/accounts/data";
 import { listCategories } from "@/modules/categories/data";
 import { listTags } from "@/modules/tags/data";
@@ -29,32 +36,56 @@ export const metadata: Metadata = {
   title: "Resumen",
 };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
   const { supabase } = await requireUser();
   const now = new Date();
   const monthStart = currentMonthStart(now);
 
-  const [allAccounts, allCategories, tags, summary, recentTransactions] =
+  const [allAccounts, allCategories, tags, recentTransactions] =
     await Promise.all([
       listAccounts(supabase, { includeArchived: true }),
       listCategories(supabase, { includeArchived: true }),
       listTags(supabase),
-      getMonthlySummary(supabase, monthStart),
       listRecentTransactions(supabase, { limit: 8 }),
     ]);
 
-  const accounts = allAccounts.filter((account) => !account.archivedAt);
-  const totalBalance = accounts.reduce(
-    (total, account) => total + account.balance,
-    0,
+  // The dashboard shows one currency at a time. Balances of different
+  // currencies are never added together, and the month summary is requested
+  // for exactly this currency.
+  const currency = resolveCurrency(
+    typeof params.moneda === "string" ? params.moneda : null,
+    allAccounts,
   );
+  const summary = await getMonthlySummary(supabase, monthStart, currency);
+
+  const activeAccounts = allAccounts.filter((account) => !account.archivedAt);
+  const selectedAccounts = activeAccounts.filter(
+    (account) => account.currency === currency,
+  );
+  const totalBalance = roundAmount(
+    selectedAccounts.reduce((total, account) => total + account.balance, 0),
+  );
+  const heldCurrencies = currenciesInUse(allAccounts);
+  const tabCurrencies = supportedCurrencies.filter(
+    (option) => heldCurrencies.includes(option) || option === currency,
+  );
+  const otherCurrencies = heldCurrencies.filter(
+    (option) => option !== currency,
+  );
+  const hasAnyAccount = activeAccounts.length > 0;
+  const hasCurrencyAccounts = selectedAccounts.length > 0;
+
   const recent = describeTransactions(
     recentTransactions,
     allAccounts,
     allCategories,
   );
   const greeting = greetingForHour(getBogotaHour(now));
-  const hasAccounts = accounts.length > 0;
 
   return (
     <div className="space-y-9">
@@ -67,7 +98,7 @@ export default async function DashboardPage() {
             {greeting}.
           </h1>
           <p className="mt-1.5 max-w-xl text-sm leading-6 text-muted-foreground">
-            {hasAccounts
+            {hasAnyAccount
               ? "Este es el estado de tu libro hoy."
               : "Abre tu primera cuenta para empezar a llevar el libro."}
           </p>
@@ -86,40 +117,51 @@ export default async function DashboardPage() {
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="text-xs tracking-[0.16em] text-sidebar-foreground/55 uppercase">
-              Saldo total
+              Saldo total · {currency}
             </p>
             <p className="mt-2 font-mono text-[2rem] leading-none tabular-nums tracking-[-0.02em] sm:text-[2.5rem]">
-              {formatCop(totalBalance)}
+              {formatMoney(totalBalance, currency)}
             </p>
             <p className="mt-3 text-xs text-sidebar-foreground/55">
-              {hasAccounts
-                ? `${accounts.length === 1 ? "1 cuenta" : `${accounts.length} cuentas`} · ${formatMonthYear(now)}`
-                : "Sin cuentas todavía"}
+              {hasCurrencyAccounts
+                ? `${selectedAccounts.length === 1 ? "1 cuenta" : `${selectedAccounts.length} cuentas`} · ${formatMonthYear(now)}`
+                : hasAnyAccount
+                  ? `Sin cuentas en ${currency}`
+                  : "Sin cuentas todavía"}
             </p>
+
+            <div className="mt-3">
+              <CurrencyTabs
+                currencies={tabCurrencies}
+                selected={currency}
+                hrefFor={(option) => `/?moneda=${option}`}
+                label="Moneda del resumen"
+                tone="onDark"
+              />
+            </div>
           </div>
 
           <Button
-            render={
-              <Link href={hasAccounts ? "/movimientos" : "/cuentas"} />
-            }
+            render={<Link href={hasAnyAccount ? "/movimientos" : "/cuentas"} />}
             nativeButton={false}
             className="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/85"
           >
-            {hasAccounts ? (
+            {hasAnyAccount ? (
               <ArrowRight aria-hidden="true" />
             ) : (
               <Plus aria-hidden="true" />
             )}
-            {hasAccounts ? "Registrar movimiento" : "Crear una cuenta"}
+            {hasAnyAccount ? "Registrar movimiento" : "Crear una cuenta"}
           </Button>
         </div>
       </section>
 
       <MonthlySummaryStrip
         summary={summary}
+        currency={currency}
         action={
           <Link
-            href="/metricas"
+            href={`/metricas?moneda=${currency}`}
             className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             Ver métricas
@@ -151,21 +193,17 @@ export default async function DashboardPage() {
                   tags,
                 }}
               >
-                <TransactionList
-                  transactions={recent}
-                  showDate
-                  showActions
-                />
+                <TransactionList transactions={recent} showDate showActions />
               </TransactionActionsProvider>
             ) : (
               <div className="py-8">
                 <p className="text-sm font-medium text-foreground">
-                  {hasAccounts
+                  {hasAnyAccount
                     ? "Tu libro está en blanco"
                     : "Aún no hay nada que mostrar"}
                 </p>
                 <p className="mt-1.5 max-w-sm text-sm leading-6 text-muted-foreground">
-                  {hasAccounts
+                  {hasAnyAccount
                     ? "Registra el primer gasto o ingreso y aparecerá aquí, con su fecha y su cuenta."
                     : "Cuando tengas una cuenta y registres un movimiento, el libro empezará a escribirse aquí."}
                 </p>
@@ -176,7 +214,12 @@ export default async function DashboardPage() {
 
         <section className="rounded-xl bg-sidebar p-5 text-sidebar-foreground">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-sm font-medium">Tus cuentas</h2>
+            <h2 className="text-sm font-medium">
+              Tus cuentas
+              <span className="ml-1 font-normal text-sidebar-foreground/55">
+                · {currency}
+              </span>
+            </h2>
             <Link
               href="/cuentas"
               className="text-[11px] text-sidebar-foreground/55 underline-offset-4 hover:text-sidebar-foreground hover:underline"
@@ -185,21 +228,41 @@ export default async function DashboardPage() {
             </Link>
           </div>
 
-          {hasAccounts ? (
+          {hasCurrencyAccounts ? (
             <ul className="mt-2">
-              {accounts.slice(0, 5).map((account) => (
+              {selectedAccounts.slice(0, 5).map((account) => (
                 <AccountLine key={account.id} account={account} />
               ))}
             </ul>
           ) : (
             <p className="mt-3 text-sm leading-6 text-sidebar-foreground/60">
-              Cuando crees una cuenta, su saldo aparecerá aquí.
+              {hasAnyAccount
+                ? `Todavía no tienes cuentas en ${currency}.`
+                : "Cuando crees una cuenta, su saldo aparecerá aquí."}
+            </p>
+          )}
+
+          {otherCurrencies.length > 0 && (
+            <p className="mt-3 text-[11px] leading-5 text-sidebar-foreground/55">
+              También tienes cuentas en{" "}
+              {otherCurrencies.map((option, index) => (
+                <span key={option}>
+                  <Link
+                    href={`/?moneda=${option}`}
+                    className="underline underline-offset-2 hover:text-sidebar-foreground"
+                  >
+                    {option}
+                  </Link>
+                  {index < otherCurrencies.length - 1 ? " · " : ""}
+                </span>
+              ))}
+              .
             </p>
           )}
 
           <p className="mt-4 border-t border-sidebar-border pt-3 text-[11px] leading-5 text-sidebar-foreground/45">
             Los saldos derivan de tus movimientos, nunca se guardan como un
-            número aparte.
+            número aparte. Cada moneda se muestra por separado.
           </p>
         </section>
       </div>

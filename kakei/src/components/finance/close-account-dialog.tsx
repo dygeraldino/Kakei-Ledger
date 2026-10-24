@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatCop } from "@/lib/domain/money";
+import { formatMoney } from "@/lib/domain/money";
 import type { AccountBalance } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 import { archiveAccountAction } from "@/modules/accounts/actions";
@@ -90,7 +90,7 @@ export function CloseAccountDialog({
                 account.balance < 0 ? "text-expense" : "text-foreground",
               )}
             >
-              {formatCop(account.balance)}
+              {formatMoney(account.balance, account.currency)}
             </p>
           </div>
 

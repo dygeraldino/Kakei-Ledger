@@ -18,9 +18,9 @@ import {
   type AnalyticsSeriesPoint,
   type CategoryMetric,
 } from "@/lib/domain/metrics";
-import { formatCop } from "@/lib/domain/money";
+import { formatMoney } from "@/lib/domain/money";
 import type { Bucket, PeriodPreset } from "@/lib/domain/periods";
-import type { TransactionDisplay } from "@/lib/domain/types";
+import type { SupportedCurrency, TransactionDisplay } from "@/lib/domain/types";
 import { metricsHref } from "@/lib/metrics-url";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +38,7 @@ export function CategoryDrill({
   from,
   to,
   accountId,
+  currency,
   categoryParam,
   rangeLabel,
   comparisonLabel,
@@ -56,6 +57,7 @@ export function CategoryDrill({
   from: string;
   to: string;
   accountId?: string;
+  currency: SupportedCurrency;
   categoryParam: string;
   rangeLabel: string;
   comparisonLabel: string;
@@ -107,6 +109,7 @@ export function CategoryDrill({
                     from,
                     to,
                     accountId,
+                    currency,
                     metric: option,
                     category: categoryParam,
                   })}#detalle`}
@@ -128,7 +131,9 @@ export function CategoryDrill({
             variant="ghost"
             size="sm"
             render={
-              <Link href={metricsHref({ preset, from, to, accountId, metric })} />
+              <Link
+                href={metricsHref({ preset, from, to, accountId, currency, metric })}
+              />
             }
             nativeButton={false}
           >
@@ -143,7 +148,7 @@ export function CategoryDrill({
             Total de {categoryMetricLabels[metric].toLowerCase()}
           </p>
           <p className="mt-1.5 font-mono text-2xl leading-none tabular-nums text-foreground">
-            {formatCop(amount)}
+            {formatMoney(amount, currency)}
           </p>
 
           <div className="mt-3 flex items-center gap-2">
@@ -180,6 +185,7 @@ export function CategoryDrill({
             bucket={bucket}
             metric={metric}
             categoryName={categoryName}
+            currency={currency}
           />
         </div>
       </div>
@@ -215,6 +221,7 @@ export function CategoryDrill({
                   from,
                   to,
                   accountId,
+                  currency,
                   metric,
                   category: categoryParam,
                   page: page - 1,
@@ -242,6 +249,7 @@ export function CategoryDrill({
                   from,
                   to,
                   accountId,
+                  currency,
                   metric,
                   category: categoryParam,
                   page: page + 1,

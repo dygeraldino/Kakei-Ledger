@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatCop } from "@/lib/domain/money";
+import { formatMoney } from "@/lib/domain/money";
 import type {
   AccountBalance,
   CategorySummary,
@@ -72,7 +72,7 @@ function deletionEffect(
   accountName: string,
   counterpartName: string,
 ) {
-  const amount = formatCop(transaction.amount);
+  const amount = formatMoney(transaction.amount, transaction.currency);
 
   if (transaction.type === "income") {
     return `Se descontará ${amount} del saldo de ${accountName}.`;
@@ -80,6 +80,21 @@ function deletionEffect(
 
   if (transaction.type === "transfer") {
     return `Se devolverá ${amount} a ${accountName} y se descontará de ${counterpartName}.`;
+  }
+
+  if (transaction.type === "exchange") {
+    const credited =
+      transaction.counterpartAmount !== null &&
+      transaction.counterpartCurrency !== null
+        ? formatMoney(
+            transaction.counterpartAmount,
+            transaction.counterpartCurrency,
+          )
+        : null;
+
+    return credited
+      ? `Se devolverá ${amount} a ${accountName} y se descontarán ${credited} del saldo de ${counterpartName}.`
+      : `Se devolverá ${amount} al saldo de ${accountName}.`;
   }
 
   return `Se devolverá ${amount} al saldo de ${accountName}.`;
@@ -160,8 +175,8 @@ export function TransactionActions({
           <DialogHeader>
             <DialogTitle>Editar movimiento</DialogTitle>
             <DialogDescription>
-              Corrige el tipo, el importe o la categoría. El saldo de las
-              cuentas se recalcula con los datos nuevos.
+              Corrige el tipo, el importe, las cuentas o la categoría. El saldo
+              de las cuentas se recalcula con los datos nuevos.
             </DialogDescription>
           </DialogHeader>
 

@@ -1,8 +1,9 @@
-import { formatSignedCop } from "@/lib/domain/money";
 import { transactionTypeLabels } from "@/lib/domain/labels";
+import { formatMoney, formatSignedMoney } from "@/lib/domain/money";
 import type {
   AccountBalance,
   CategorySummary,
+  SupportedCurrency,
   TransactionDisplay,
   TransactionRow,
   TransactionTone,
@@ -12,13 +13,39 @@ function toneFor(type: TransactionRow["type"]): TransactionTone {
   if (type === "income") return "income";
   if (type === "expense") return "expense";
   if (type === "donation") return "donation";
+  if (type === "exchange") return "exchange";
   return "transfer";
 }
 
-function directionFor(type: TransactionRow["type"]): "income" | "expense" | "none" {
+function directionFor(
+  type: TransactionRow["type"],
+): "income" | "expense" | "none" {
   if (type === "income") return "income";
-  if (type === "transfer") return "none";
+  if (type === "transfer" || type === "exchange") return "none";
   return "expense";
+}
+
+/**
+ * The rate of an exchange, derived from the two stored amounts and never
+ * persisted. Display only: the ledger keeps the amounts, not the rate.
+ */
+export function exchangeRate(
+  amount: number,
+  counterpartAmount: number | null,
+): number | null {
+  if (counterpartAmount === null || amount <= 0 || counterpartAmount <= 0) {
+    return null;
+  }
+
+  return counterpartAmount / amount;
+}
+
+/** Rates need more precision than an amount: 1 USD = 3.912,4573 COP. */
+export function formatExchangeRate(rate: number): string {
+  return rate.toLocaleString("es-CO", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
 }
 
 /**
@@ -27,26 +54,59 @@ function directionFor(type: TransactionRow["type"]): "income" | "expense" | "non
  */
 export function toTransactionDisplay(
   transaction: TransactionRow,
-  accountsById: Map<string, string>,
+  accountsById: Map<string, AccountBalance>,
   categoriesById: Map<string, CategorySummary>,
 ): TransactionDisplay {
-  const accountName = accountsById.get(transaction.accountId) ?? "Cuenta";
-  const counterpartName = transaction.counterpartAccountId
-    ? (accountsById.get(transaction.counterpartAccountId) ?? "Cuenta")
+  const sourceAccount = accountsById.get(transaction.accountId);
+  const destAccount = transaction.counterpartAccountId
+    ? accountsById.get(transaction.counterpartAccountId)
     : null;
+
+  const srcCurrency: SupportedCurrency = sourceAccount?.currency ?? "COP";
+  const dstCurrency: SupportedCurrency | null = destAccount?.currency ?? null;
+
+  const accountName = sourceAccount?.name ?? "Cuenta";
+  const counterpartName = destAccount?.name ?? "otra cuenta";
   const categoryName = transaction.categoryId
     ? (categoriesById.get(transaction.categoryId)?.name ?? null)
     : null;
 
   let title: string;
   let subtitle: string;
+  let amountLabel: string;
+  let exchangeRateLabel: string | null = null;
 
-  if (transaction.type === "transfer") {
-    title = `Transferencia a ${counterpartName ?? "otra cuenta"}`;
-    subtitle = `${accountName} → ${counterpartName ?? "otra cuenta"}`;
+  if (transaction.type === "exchange") {
+    const counterpart = transaction.counterpartAmount;
+    title = `Cambio de divisas a ${counterpartName}`;
+
+    if (dstCurrency && counterpart !== null) {
+      subtitle = `${accountName} (${srcCurrency}) → ${counterpartName} (${dstCurrency})`;
+      amountLabel = `${formatSignedMoney(transaction.amount, srcCurrency, "expense")} → ${formatSignedMoney(counterpart, dstCurrency, "income")}`;
+
+      const rate = exchangeRate(transaction.amount, counterpart);
+      if (rate !== null) {
+        exchangeRateLabel = `1 ${srcCurrency} = ${formatExchangeRate(rate)} ${dstCurrency}`;
+      }
+    } else {
+      // The destination account is unknown here, so stating a currency for the
+      // credit would be a guess. Show only the guaranteed side of the exchange.
+      subtitle = `${accountName} (${srcCurrency}) → ${counterpartName}`;
+      amountLabel = formatSignedMoney(
+        transaction.amount,
+        srcCurrency,
+        "expense",
+      );
+    }
+  } else if (transaction.type === "transfer") {
+    title = `Transferencia a ${counterpartName}`;
+    subtitle = `${accountName} → ${counterpartName}`;
+    amountLabel = formatMoney(transaction.amount, srcCurrency);
   } else {
     title = categoryName ?? transactionTypeLabels[transaction.type];
-    subtitle = accountName;
+    subtitle = `${accountName} · ${srcCurrency}`;
+    const direction = directionFor(transaction.type);
+    amountLabel = formatSignedMoney(transaction.amount, srcCurrency, direction);
   }
 
   const direction = directionFor(transaction.type);
@@ -60,13 +120,17 @@ export function toTransactionDisplay(
     note: transaction.note,
     date: transaction.occurredOn,
     amount: transaction.amount,
+    counterpartAmount: transaction.counterpartAmount,
     signedAmount:
       direction === "income"
         ? transaction.amount
         : direction === "expense"
           ? -transaction.amount
           : 0,
-    amountLabel: formatSignedCop(transaction.amount, direction),
+    amountLabel,
+    currency: srcCurrency,
+    counterpartCurrency: dstCurrency,
+    exchangeRateLabel,
     accountId: transaction.accountId,
     counterpartAccountId: transaction.counterpartAccountId,
     categoryId: transaction.categoryId,
@@ -81,7 +145,7 @@ export function describeTransactions(
   categories: CategorySummary[],
 ): TransactionDisplay[] {
   const accountsById = new Map(
-    accounts.map((account) => [account.id, account.name]),
+    accounts.map((account) => [account.id, account]),
   );
   const categoriesById = new Map(
     categories.map((category) => [category.id, category]),

@@ -1,8 +1,9 @@
 import { z } from "zod";
 
-import { accountKinds } from "@/lib/domain/types";
+import { accountKinds, supportedCurrencies } from "@/lib/domain/types";
 
 export const accountKindSchema = z.enum(accountKinds);
+export const currencySchema = z.enum(supportedCurrencies);
 
 const accountNameField = z
   .string()
@@ -36,6 +37,7 @@ export const balanceInputSchema = z
 export const accountInputSchema = z.object({
   name: accountNameField,
   kind: accountKindSchema,
+  currency: currencySchema.default("COP"),
   notes: accountNotesField,
   openingBalance: balanceInputSchema.nullish(),
 });

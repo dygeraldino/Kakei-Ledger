@@ -36,6 +36,7 @@ export async function createAccountAction(
   const parsed = accountInputSchema.safeParse({
     name: formString(formData.get("name")),
     kind: formString(formData.get("kind")),
+    currency: formString(formData.get("currency")) || "COP",
     notes: emptyToNull(formData.get("notes")),
     openingBalance: openingBalance.length > 0 ? openingBalance : null,
   });
@@ -98,6 +99,14 @@ function editedAccountError(
     return {
       status: "error",
       message: "La cuenta ya no existe. Recarga la página.",
+    };
+  }
+
+  if (isDatabaseError(error, "KA012")) {
+    return {
+      status: "error",
+      message:
+        "La moneda de una cuenta se fija al crearla y no se puede cambiar. Crea una cuenta nueva en la otra moneda.",
     };
   }
 

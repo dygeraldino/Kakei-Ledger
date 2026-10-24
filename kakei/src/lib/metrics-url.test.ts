@@ -32,6 +32,24 @@ describe("metricsHref", () => {
     ).toBe("/metricas?p=90d&cta=account-1&tipo=ingresos&cat=none");
   });
 
+  it("carries the selected currency into every link", () => {
+    expect(
+      metricsHref({
+        preset: "90d",
+        currency: "USD",
+        accountId: "account-1",
+        metric: "gastos",
+        page: 3,
+      }),
+    ).toBe("/metricas?p=90d&cta=account-1&moneda=USD&tipo=gastos&page=3");
+  });
+
+  it("omits the currency when the view uses the default one", () => {
+    expect(metricsHref({ preset: "mes", currency: null })).toBe(
+      "/metricas?p=mes",
+    );
+  });
+
   it("omits empty optional values and a first page", () => {
     expect(metricsHref({ preset: "hoy", accountId: null })).toBe(
       "/metricas?p=hoy",

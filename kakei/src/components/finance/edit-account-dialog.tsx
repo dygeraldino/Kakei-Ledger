@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { IDLE_FORM_STATE } from "@/lib/action-state";
 import { impliedOpening } from "@/lib/domain/accounts";
-import { formatCop } from "@/lib/domain/money";
+import { formatMoney } from "@/lib/domain/money";
 import type { AccountBalance } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 import { updateAccountAction } from "@/modules/accounts/actions";
@@ -132,7 +132,21 @@ function EditAccountForm({
               Saldo actual
             </p>
             <p className="mt-1 font-mono text-lg leading-none tabular-nums text-foreground">
-              {formatCop(account.balance)}
+              {formatMoney(account.balance, account.currency)}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2.5">
+            <div>
+              <p className="text-[11px] tracking-[0.12em] text-muted-foreground uppercase">
+                Moneda
+              </p>
+              <p className="mt-1 font-mono text-sm text-foreground">
+                {account.currency}
+              </p>
+            </div>
+            <p className="text-[11px] leading-5 text-muted-foreground">
+              Se fija al crear la cuenta y no se puede cambiar.
             </p>
           </div>
 
@@ -142,10 +156,10 @@ function EditAccountForm({
             </Label>
             <div className="relative mt-1.5">
               <span
-                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-sm text-muted-foreground"
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-xs text-muted-foreground"
                 aria-hidden="true"
               >
-                $
+                {account.currency}
               </span>
               <Input
                 id={`${formId}-current-balance`}
@@ -153,7 +167,7 @@ function EditAccountForm({
                 required
                 inputMode="decimal"
                 autoComplete="off"
-                className="h-10 pl-7 font-mono text-base tabular-nums"
+                className="h-10 pl-12 font-mono text-base tabular-nums"
                 value={balanceText}
                 onChange={(event) => setBalanceText(event.target.value)}
                 aria-invalid={Boolean(state.fieldErrors?.currentBalance)}
@@ -176,8 +190,8 @@ function EditAccountForm({
                 )}
               >
                 {nextOpening < 0
-                  ? `No es posible: el saldo inicial quedaría en ${formatCop(nextOpening)}, y no puede ser negativo.`
-                  : `El saldo inicial quedará en ${formatCop(nextOpening)}.`}
+                  ? `No es posible: el saldo inicial quedaría en ${formatMoney(nextOpening, account.currency)}, y no puede ser negativo.`
+                  : `El saldo inicial quedará en ${formatMoney(nextOpening, account.currency)}.`}
               </p>
             )}
             <div id={`${formId}-current-balance-error`}>

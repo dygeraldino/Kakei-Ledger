@@ -16,8 +16,9 @@ import {
   formatBucketTick,
   type AnalyticsSeriesPoint,
 } from "@/lib/domain/metrics";
-import { formatCompactCop, formatCop } from "@/lib/domain/money";
+import { formatCompactMoney, formatMoney } from "@/lib/domain/money";
 import type { Bucket } from "@/lib/domain/periods";
+import type { SupportedCurrency } from "@/lib/domain/types";
 
 const seriesConfig = [
   { key: "expense", label: "Gastos", color: "var(--expense)" },
@@ -36,11 +37,13 @@ function ChartTooltip({
   payload,
   label,
   bucket,
+  currency,
 }: {
   active?: boolean;
   payload?: TooltipPayloadItem[];
   label?: string | number;
   bucket: Bucket;
+  currency: SupportedCurrency;
 }) {
   if (!active || !payload?.length) return null;
 
@@ -69,7 +72,7 @@ function ChartTooltip({
                 {config?.label ?? item.name}
               </span>
               <span className="font-mono tabular-nums text-popover-foreground">
-                {formatCop(Number(item.value))}
+                {formatMoney(Number(item.value), currency)}
               </span>
             </li>
           );
@@ -82,9 +85,11 @@ function ChartTooltip({
 export function TrendChart({
   series,
   bucket,
+  currency,
 }: {
   series: AnalyticsSeriesPoint[];
   bucket: Bucket;
+  currency: SupportedCurrency;
 }) {
   const showDots = series.length <= 12;
 
@@ -112,7 +117,7 @@ export function TrendChart({
               interval="preserveStartEnd"
             />
             <YAxis
-              tickFormatter={(value) => formatCompactCop(Number(value))}
+              tickFormatter={(value) => formatCompactMoney(Number(value), currency)}
               tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
               tickLine={false}
               axisLine={false}
@@ -120,7 +125,7 @@ export function TrendChart({
               allowDecimals={false}
             />
             <Tooltip
-              content={<ChartTooltip bucket={bucket} />}
+              content={<ChartTooltip bucket={bucket} currency={currency} />}
               cursor={{ stroke: "var(--border)" }}
             />
             <Legend
@@ -180,13 +185,13 @@ export function TrendChart({
                     {formatBucketLabel(point.start, bucket)}
                   </th>
                   <td className="px-3 py-1.5 text-right font-mono tabular-nums text-expense">
-                    {formatCop(point.expense)}
+                    {formatMoney(point.expense, currency)}
                   </td>
                   <td className="px-3 py-1.5 text-right font-mono tabular-nums text-income">
-                    {formatCop(point.income)}
+                    {formatMoney(point.income, currency)}
                   </td>
                   <td className="px-3 py-1.5 text-right font-mono tabular-nums text-donation">
-                    {formatCop(point.donation)}
+                    {formatMoney(point.donation, currency)}
                   </td>
                 </tr>
               ))}

@@ -12,7 +12,8 @@ import {
   type MetricDirection,
   type MetricTone,
 } from "@/lib/domain/metrics";
-import { formatCop, formatSignedCop } from "@/lib/domain/money";
+import { formatMoney, formatSignedMoney } from "@/lib/domain/money";
+import type { SupportedCurrency } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 
 import { DeltaBadge } from "./delta-badge";
@@ -31,6 +32,7 @@ function buildItems(
   current: AnalyticsTotals,
   previous: AnalyticsTotals,
   days: number,
+  currency: SupportedCurrency,
 ): KpiItem[] {
   const expenseDelta = percentChange(current.expense, previous.expense);
   const incomeDelta = percentChange(current.income, previous.income);
@@ -64,16 +66,16 @@ function buildItems(
   return [
     {
       label: "Gastos",
-      value: formatCop(current.expense),
+      value: formatMoney(current.expense, currency),
       valueClassName: "text-expense",
-      hint: `Promedio diario: ${formatCop(dailyAverage(current.expense, days))}`,
+      hint: `Promedio diario: ${formatMoney(dailyAverage(current.expense, days), currency)}`,
       badge: formatDelta(expenseDelta),
       badgeTone: deltaTone("gastos", current.expense, previous.expense),
       badgeDirection: deltaDirection(current.expense, previous.expense),
     },
     {
       label: "Ingresos",
-      value: formatCop(current.income),
+      value: formatMoney(current.income, currency),
       valueClassName: "text-income",
       hint:
         current.income > 0
@@ -85,7 +87,7 @@ function buildItems(
     },
     {
       label: "Balance neto",
-      value: formatCop(currentBalance),
+      value: formatMoney(currentBalance, currency),
       valueClassName:
         currentBalance < 0
           ? "text-expense"
@@ -98,8 +100,9 @@ function buildItems(
       badge:
         balanceChange === 0
           ? "—"
-          : formatSignedCop(
+          : formatSignedMoney(
               balanceChange,
+              currency,
               balanceChange > 0 ? "income" : "expense",
             ),
       badgeTone:
@@ -135,13 +138,15 @@ export function KpiCards({
   previous,
   days,
   comparisonLabel,
+  currency,
 }: {
   current: AnalyticsTotals;
   previous: AnalyticsTotals;
   days: number;
   comparisonLabel: string;
+  currency: SupportedCurrency;
 }) {
-  const items = buildItems(current, previous, days);
+  const items = buildItems(current, previous, days, currency);
 
   return (
     <section aria-label="Indicadores del período">

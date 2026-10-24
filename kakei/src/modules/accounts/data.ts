@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { AccountBalance, AccountKind } from "@/lib/domain/types";
+import type { AccountBalance, AccountKind, SupportedCurrency } from "@/lib/domain/types";
 import {
   accountEditSchema,
   accountInputSchema,
@@ -56,7 +56,7 @@ export async function listAccounts(
         id: row.account_id,
         name: row.name,
         kind: row.kind as AccountKind,
-        currency: row.currency ?? "COP",
+        currency: (row.currency ?? "COP") as SupportedCurrency,
         balance: Number(row.balance ?? 0),
         openingBalance: Number(row.opening_balance ?? 0),
         notes: notesById.get(row.account_id) ?? null,
@@ -79,6 +79,7 @@ export async function createAccount(client: Client, input: AccountInput) {
     p_kind: parsed.kind,
     p_notes: parsed.notes ?? undefined,
     p_opening_balance: parsed.openingBalance ?? undefined,
+    p_currency: parsed.currency ?? "COP",
   });
 
   if (error) throw error;

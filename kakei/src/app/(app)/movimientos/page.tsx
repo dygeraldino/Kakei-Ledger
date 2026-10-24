@@ -43,7 +43,9 @@ export default async function MovementsPage({
   const transactions = describeTransactions(rows, allAccounts, allCategories);
 
   const initialType: TransactionType =
-    params.tipo === "transfer" ? "transfer" : "expense";
+    params.tipo === "transfer" || params.tipo === "exchange"
+      ? params.tipo
+      : "expense";
   const requestedAccount = typeof params.desde === "string" ? params.desde : "";
   const initialAccountId = accounts.some(
     (account) => account.id === requestedAccount,

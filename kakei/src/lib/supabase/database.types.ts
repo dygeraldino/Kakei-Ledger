@@ -93,14 +93,14 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "account_id": string,"amount": number,"category_id": string | null,"counterpart_account_id": string | null,"created_at": string,"id": string,"note": string | null,"occurred_on": string,"owner_id": string,"type": string
+                    "account_id": string,"amount": number,"category_id": string | null,"counterpart_account_id": string | null,"counterpart_amount": number | null,"created_at": string,"id": string,"note": string | null,"occurred_on": string,"owner_id": string,"type": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id": string,"amount": number,"category_id"?: string | null,"counterpart_account_id"?: string | null,"created_at"?: string,"id"?: string,"note"?: string | null,"occurred_on"?: string,"owner_id"?: string,"type": string
+                    "account_id": string,"amount": number,"category_id"?: string | null,"counterpart_account_id"?: string | null,"counterpart_amount"?: number | null,"created_at"?: string,"id"?: string,"note"?: string | null,"occurred_on"?: string,"owner_id"?: string,"type": string
                   }
                   Update: {
-                    "account_id"?: string,"amount"?: number,"category_id"?: string | null,"counterpart_account_id"?: string | null,"created_at"?: string,"id"?: string,"note"?: string | null,"occurred_on"?: string,"owner_id"?: string,"type"?: string
+                    "account_id"?: string,"amount"?: number,"category_id"?: string | null,"counterpart_account_id"?: string | null,"counterpart_amount"?: number | null,"created_at"?: string,"id"?: string,"note"?: string | null,"occurred_on"?: string,"owner_id"?: string,"type"?: string
                   }
                   Relationships: [
                     {
@@ -162,7 +162,7 @@ isOneToOne: false
                   ]
                 },"monthly_summaries": {
                   Row: {
-                    "donations": number | null,"expenses": number | null,"income": number | null,"month": string | null,"movements": number | null,"owner_id": string | null
+                    "currency": string | null,"donations": number | null,"expenses": number | null,"income": number | null,"month": string | null,"movements": number | null,"owner_id": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -189,7 +189,7 @@ isOneToOne: false
 { Args: { "p_account_id": string }; Returns: undefined
                            },
 "create_account":
-{ Args: { "p_kind": string,"p_name": string,"p_notes"?: string,"p_opening_balance"?: string }; Returns: {
+{ Args: { "p_currency"?: string,"p_kind": string,"p_name": string,"p_notes"?: string,"p_opening_balance"?: string }; Returns: {
               "archived_at": string | null,
 "created_at": string,
 "currency": string,
@@ -207,11 +207,12 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "create_transaction_with_tags":
-{ Args: { "p_account_id": string,"p_amount": string,"p_category_id"?: string,"p_counterpart_account_id"?: string,"p_note"?: string,"p_occurred_on"?: string,"p_tag_ids"?: (string)[],"p_type": string }; Returns: {
+{ Args: { "p_account_id": string,"p_amount": string,"p_category_id"?: string,"p_counterpart_account_id"?: string,"p_counterpart_amount"?: string,"p_note"?: string,"p_occurred_on"?: string,"p_tag_ids"?: (string)[],"p_type": string }; Returns: {
               "account_id": string,
 "amount": number,
 "category_id": string | null,
 "counterpart_account_id": string | null,
+"counterpart_amount": number | null,
 "created_at": string,
 "id": string,
 "note": string | null,
@@ -231,6 +232,7 @@ isOneToOne: false
 "amount": number,
 "category_id": string | null,
 "counterpart_account_id": string | null,
+"counterpart_amount": number | null,
 "created_at": string,
 "id": string,
 "note": string | null,
@@ -245,7 +247,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "get_period_analytics":
-{ Args: { "p_account_id"?: string,"p_bucket"?: string,"p_category_id"?: string,"p_from": string,"p_prev_from": string,"p_prev_to": string,"p_to": string,"p_uncategorized"?: boolean }; Returns: Json
+{ Args: { "p_account_id"?: string,"p_bucket"?: string,"p_category_id"?: string,"p_currency"?: string,"p_from": string,"p_prev_from": string,"p_prev_to": string,"p_to": string,"p_uncategorized"?: boolean }; Returns: Json
                            },
 "update_account":
 { Args: { "p_account_id": string,"p_current_balance"?: string,"p_name": string,"p_notes"?: string }; Returns: {
@@ -266,11 +268,12 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "update_transaction_with_tags":
-{ Args: { "p_account_id": string,"p_amount": string,"p_category_id"?: string,"p_counterpart_account_id"?: string,"p_note"?: string,"p_occurred_on"?: string,"p_tag_ids"?: (string)[],"p_transaction_id": string,"p_type": string }; Returns: {
+{ Args: { "p_account_id": string,"p_amount": string,"p_category_id"?: string,"p_counterpart_account_id"?: string,"p_counterpart_amount"?: string,"p_note"?: string,"p_occurred_on"?: string,"p_tag_ids"?: (string)[],"p_transaction_id": string,"p_type": string }; Returns: {
               "account_id": string,
 "amount": number,
 "category_id": string | null,
 "counterpart_account_id": string | null,
+"counterpart_amount": number | null,
 "created_at": string,
 "id": string,
 "note": string | null,

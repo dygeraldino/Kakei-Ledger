@@ -12,11 +12,13 @@ import { cn } from "@/lib/utils";
 export function PeriodSelector({
   preset,
   accountId,
+  currency,
   metric,
   category,
 }: {
   preset: PeriodPreset;
   accountId?: string;
+  currency?: string;
   metric: CategoryMetric;
   category?: string;
 }) {
@@ -32,6 +34,7 @@ export function PeriodSelector({
                 href={metricsHref({
                   preset: option,
                   accountId,
+                  currency,
                   metric,
                   category,
                 })}
