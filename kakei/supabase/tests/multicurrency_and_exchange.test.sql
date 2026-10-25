@@ -21,7 +21,7 @@ begin
 end;
 $$;
 
-select plan(25);
+select plan(26);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -285,6 +285,19 @@ select is(
   ),
   0.00::numeric(16, 2),
   'get_period_analytics with p_currency = COP excludes USD income'
+);
+
+-- 19. A null currency is rejected: the aggregates are never "all currencies"
+select throws_ok(
+  $$
+    select public.get_period_analytics(
+      current_date, current_date, current_date, current_date,
+      'day', null, null, false, null
+    )
+  $$,
+  '22023',
+  'invalid currency',
+  'a null currency is rejected, aggregation stays scoped to one currency'
 );
 
 -- 20. get_period_analytics with invalid currency throws 22023

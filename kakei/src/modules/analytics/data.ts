@@ -19,7 +19,8 @@ export type AnalyticsQuery = {
   previousTo: string;
   bucket: Bucket;
   accountId?: string;
-  currency?: string;
+  /** The aggregates are always computed for exactly one currency. */
+  currency: string;
   drill?: {
     categoryId: string | null;
     uncategorized: boolean;
@@ -41,14 +42,11 @@ export async function getPeriodAnalytics(
     p_prev_from: query.previousFrom,
     p_prev_to: query.previousTo,
     p_bucket: query.bucket,
+    p_currency: query.currency,
   };
 
   if (query.accountId) {
     args.p_account_id = query.accountId;
-  }
-
-  if (query.currency) {
-    args.p_currency = query.currency;
   }
 
   if (query.drill?.uncategorized) {
