@@ -36,6 +36,14 @@ npm run dev
 
 Open http://localhost:3000.
 
+## Auth and email confirmation
+
+Signup sends a confirmation email and Supabase will not issue a session until
+the address is confirmed. The token exchange lives in `src/app/auth/confirm/route.ts`;
+the dashboard side (Confirm email, URL configuration, email template, SMTP) is
+documented in [docs/auth-supabase.md](docs/auth-supabase.md). Locally the flow is
+off by default (`enable_confirmations = false`); enable it to test with Mailpit.
+
 ## Tests
 
 Database behavior (RLS, financial rules, archive semantics) is covered by pgTAP tests in `kakei/supabase/tests/`:
@@ -54,6 +62,10 @@ cd kakei
 docker compose up app          # run the built image
 docker compose build app       # rebuild
 ```
+
+## Deploy a Vercel
+
+The app deploys to Vercel with no code changes; only dashboard configuration is needed (Root Directory = `kakei`, env vars pointing to the hosted Supabase project, Supabase redirect URLs). The step-by-step guide is in [docs/deploy-vercel.md](docs/deploy-vercel.md).
 
 ## Project Layout
 

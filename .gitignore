@@ -87,3 +87,6 @@ docs/
 
 # Local dev seed with real personal data (one-off hand-generated, never commit)
 kakei/supabase/dev-seed.sql
+
+# Local tool to load the dev seed into the hosted project (personal, never commit)
+kakei/scripts/

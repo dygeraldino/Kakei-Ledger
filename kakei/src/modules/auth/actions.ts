@@ -3,9 +3,11 @@
 import { redirect } from "next/navigation";
 
 import type { FormActionState } from "@/lib/action-state";
-import { credentialsSchema } from "@/lib/schemas/auth";
+import { credentialsSchema, emailSchema } from "@/lib/schemas/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formString, toFieldErrors } from "@/lib/validation";
+
+import type { AuthFormState } from "./state";
 
 const AUTH_ERROR_MESSAGES: Array<[RegExp, string]> = [
   [
@@ -46,7 +48,7 @@ function messageForAuthError(message: string): string {
 export async function authenticateAction(
   _previousState: FormActionState,
   formData: FormData,
-): Promise<FormActionState> {
+): Promise<AuthFormState> {
   const mode = formString(formData.get("mode")) === "signup" ? "signup" : "signin";
 
   const parsed = credentialsSchema.safeParse({
@@ -79,6 +81,7 @@ export async function authenticateAction(
         status: "success",
         message:
           "Revisa tu correo para confirmar la cuenta. Después podrás entrar.",
+        resendEmail: parsed.data.email,
       };
     }
   } else {
@@ -93,6 +96,37 @@ export async function authenticateAction(
   }
 
   redirect("/");
+}
+
+/**
+ * Sends the confirmation email again. Supabase answers success even for an
+ * unknown address (no user enumeration), so the UI cannot be used to probe
+ * which emails have an account.
+ */
+export async function resendConfirmationAction(
+  _previousState: FormActionState,
+  formData: FormData,
+): Promise<FormActionState> {
+  const parsed = emailSchema.safeParse(formString(formData.get("email")));
+
+  if (!parsed.success) {
+    return { status: "error", message: "Ingresa un correo válido." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: parsed.data,
+  });
+
+  if (error) {
+    return { status: "error", message: messageForAuthError(error.message) };
+  }
+
+  return {
+    status: "success",
+    message: "Te enviamos otro correo. Puede tardar un minuto en llegar.",
+  };
 }
 
 export async function signOutAction(): Promise<void> {
