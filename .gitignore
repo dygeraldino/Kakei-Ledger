@@ -82,5 +82,8 @@ gemini-debug.log
 # XLSX
 *.xlsx
 
+# Local planning/design notes (personal specs, never commit)
+docs/
+
 # Local dev seed with real personal data (one-off hand-generated, never commit)
 kakei/supabase/dev-seed.sql
