@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#00754A" />
+  <!-- El glifo vive dentro de la zona segura (66%) del ícono maskable. -->
+  <text
+    x="256"
+    y="256"
+    text-anchor="middle"
+    dominant-baseline="central"
+    font-family="'Zen Kaku Gothic New', 'Yu Gothic', 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', sans-serif"
+    font-size="128"
+    font-weight="700"
+    fill="#ffffff"
+  >家計</text>
+</svg>
