@@ -54,8 +54,8 @@ const typeMeta: Record<
   expense: { icon: ArrowUpRight, className: "text-expense" },
   income: { icon: ArrowDownLeft, className: "text-income" },
   donation: { icon: HeartHandshake, className: "text-donation" },
-  transfer: { icon: ArrowLeftRight, className: "text-primary" },
-  exchange: { icon: Repeat, className: "text-primary" },
+  transfer: { icon: ArrowLeftRight, className: "text-transfer" },
+  exchange: { icon: Repeat, className: "text-transfer" },
 };
 
 const typeOrder: TransactionType[] = [
@@ -277,7 +277,7 @@ export function TransactionForm({
 
   if (availableAccounts.length === 0) {
     return (
-      <section className="rounded-xl border border-border bg-card p-5">
+      <section className="rounded-lg border border-border bg-card shadow-kcard p-5">
         <h2 className="text-base font-medium text-foreground">
           Nuevo movimiento
         </h2>
@@ -575,8 +575,10 @@ export function TransactionForm({
         )}
 
         <fieldset>
-          <legend className="text-sm font-medium text-foreground">Tipo</legend>
-          <div className="mt-1.5 grid grid-cols-2 gap-2">
+          <legend className="text-[13px] font-medium text-foreground">
+            Tipo
+          </legend>
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {typeOrder.map((option) => {
               const meta = typeMeta[option];
               const Icon = meta.icon;
@@ -589,8 +591,8 @@ export function TransactionForm({
                 <label
                   key={option}
                   className={cn(
-                    "flex h-10 cursor-pointer items-center gap-2 rounded-md border border-input px-2.5 text-sm text-muted-foreground transition-colors",
-                    "has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:font-medium has-[:checked]:text-primary",
+                    "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-input px-3 text-[13px] text-muted-foreground transition-colors",
+                    "has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:font-medium has-[:checked]:text-primary-foreground",
                     "focus-within:ring-3 focus-within:ring-ring/20",
                     disabled && "cursor-not-allowed opacity-45",
                   )}
@@ -605,7 +607,10 @@ export function TransactionForm({
                     className="sr-only"
                   />
                   <Icon
-                    className={cn("size-3.5", meta.className)}
+                    className={cn(
+                      "size-3.5",
+                      type === option ? "text-primary-foreground" : meta.className,
+                    )}
                     aria-hidden="true"
                   />
                   {transactionTypeLabels[option]}
@@ -813,7 +818,7 @@ export function TransactionForm({
           <FieldError message={state.fieldErrors?.note?.[0]} />
         </div>
 
-        <Button type="submit" disabled={pending} className="h-10 w-full">
+        <Button type="submit" disabled={pending} className="h-11 w-full">
           {pending
             ? "Guardando…"
             : editing
@@ -827,7 +832,7 @@ export function TransactionForm({
   if (embedded) return content;
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <section className="rounded-lg border border-border bg-card shadow-kcard p-5">
       {content}
     </section>
   );

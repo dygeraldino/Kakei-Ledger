@@ -88,16 +88,13 @@ export default async function DashboardPage({
   const greeting = greetingForHour(getBogotaHour(now));
 
   return (
-    <div className="space-y-9">
+    <div className="space-y-10">
       <header className="flex items-start justify-between gap-5">
         <div className="min-w-0">
-          <p className="text-xs tracking-[0.16em] text-muted-foreground uppercase">
-            {formatMonthYear(now)}
-          </p>
-          <h1 className="mt-2 text-[28px] leading-tight font-semibold tracking-[-0.03em] text-foreground sm:text-3xl">
+          <h1 className="text-[30px] leading-[1.05] font-semibold tracking-[-0.04em] text-brand sm:text-[38px]">
             {greeting}.
           </h1>
-          <p className="mt-1.5 max-w-xl text-sm leading-6 text-muted-foreground">
+          <p className="mt-3 max-w-[54ch] text-[15px] leading-6 text-muted-foreground">
             {hasAnyAccount
               ? "Este es el estado de tu libro hoy."
               : "Abre tu primera cuenta para empezar a llevar el libro."}
@@ -106,23 +103,23 @@ export default async function DashboardPage({
         <MonthStamp date={now} />
       </header>
 
-      <section className="relative overflow-hidden rounded-xl bg-sidebar px-6 py-6 text-sidebar-foreground sm:py-7">
+      <section className="relative overflow-hidden rounded-xl bg-sidebar px-6 py-7 text-sidebar-foreground sm:px-8 sm:py-9">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -right-6 -bottom-16 select-none text-[11rem] leading-none font-semibold text-paper/[0.045]"
+          className="pointer-events-none absolute -right-4 -bottom-20 select-none text-[12rem] leading-none font-semibold text-paper/[0.05] sm:text-[15rem]"
         >
           家計
         </span>
 
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <p className="text-xs tracking-[0.16em] text-sidebar-foreground/55 uppercase">
+        <div className="relative flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium tracking-[0.18em] text-sidebar-foreground/80 uppercase">
               Saldo total · {currency}
             </p>
-            <p className="mt-2 font-mono text-[2rem] leading-none tabular-nums tracking-[-0.02em] sm:text-[2.5rem]">
+            <p className="mt-3 font-mono text-[2.35rem] leading-none tracking-[-0.035em] tabular-nums text-sidebar-primary sm:text-[3.1rem]">
               {formatMoney(totalBalance, currency)}
             </p>
-            <p className="mt-3 text-xs text-sidebar-foreground/55">
+            <p className="mt-3.5 text-xs text-sidebar-foreground/85">
               {hasCurrencyAccounts
                 ? `${selectedAccounts.length === 1 ? "1 cuenta" : `${selectedAccounts.length} cuentas`} · ${formatMonthYear(now)}`
                 : hasAnyAccount
@@ -130,7 +127,7 @@ export default async function DashboardPage({
                   : "Sin cuentas todavía"}
             </p>
 
-            <div className="mt-3">
+            <div className="mt-4">
               <CurrencyTabs
                 currencies={tabCurrencies}
                 selected={currency}
@@ -144,7 +141,7 @@ export default async function DashboardPage({
           <Button
             render={<Link href={hasAnyAccount ? "/movimientos" : "/cuentas"} />}
             nativeButton={false}
-            className="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/85"
+            className="self-start bg-sidebar-primary font-semibold text-primary hover:bg-sidebar-primary/90 sm:self-auto"
           >
             {hasAnyAccount ? (
               <ArrowRight aria-hidden="true" />
@@ -173,18 +170,19 @@ export default async function DashboardPage({
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <section>
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-base font-medium text-foreground">
+            <h2 className="text-[15px] font-semibold text-foreground">
               Últimos movimientos
             </h2>
             <Link
               href="/movimientos"
-              className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground transition-colors hover:text-foreground"
             >
               Ver todos
+              <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="mt-3 rounded-xl border border-border bg-card px-5">
+          <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card px-5 shadow-kcard">
             {recent.length > 0 ? (
               <TransactionActionsProvider
                 options={{
@@ -197,12 +195,12 @@ export default async function DashboardPage({
               </TransactionActionsProvider>
             ) : (
               <div className="py-8">
-                <p className="text-sm font-medium text-foreground">
+                <p className="text-[13.5px] font-medium text-foreground">
                   {hasAnyAccount
                     ? "Tu libro está en blanco"
                     : "Aún no hay nada que mostrar"}
                 </p>
-                <p className="mt-1.5 max-w-sm text-sm leading-6 text-muted-foreground">
+                <p className="mt-1.5 max-w-sm text-[13px] leading-6 text-muted-foreground">
                   {hasAnyAccount
                     ? "Registra el primer gasto o ingreso y aparecerá aquí, con su fecha y su cuenta."
                     : "Cuando tengas una cuenta y registres un movimiento, el libro empezará a escribirse aquí."}
@@ -212,58 +210,60 @@ export default async function DashboardPage({
           </div>
         </section>
 
-        <section className="rounded-xl bg-sidebar p-5 text-sidebar-foreground">
+        <section className="min-w-0">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-sm font-medium">
+            <h2 className="text-[15px] font-semibold text-foreground">
               Tus cuentas
-              <span className="ml-1 font-normal text-sidebar-foreground/55">
+              <span className="ml-1 font-normal text-muted-foreground">
                 · {currency}
               </span>
             </h2>
             <Link
               href="/cuentas"
-              className="text-[11px] text-sidebar-foreground/55 underline-offset-4 hover:text-sidebar-foreground hover:underline"
+              className="text-[11.5px] text-muted-foreground transition-colors hover:text-foreground"
             >
               Gestionar
             </Link>
           </div>
 
-          {hasCurrencyAccounts ? (
-            <ul className="mt-2">
-              {selectedAccounts.slice(0, 5).map((account) => (
-                <AccountLine key={account.id} account={account} />
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 text-sm leading-6 text-sidebar-foreground/60">
-              {hasAnyAccount
-                ? `Todavía no tienes cuentas en ${currency}.`
-                : "Cuando crees una cuenta, su saldo aparecerá aquí."}
-            </p>
-          )}
+          <div className="mt-3 rounded-lg border border-border bg-card p-5 shadow-kcard">
+            {hasCurrencyAccounts ? (
+              <ul className="-mt-1">
+                {selectedAccounts.slice(0, 5).map((account) => (
+                  <AccountLine key={account.id} account={account} />
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[13px] leading-6 text-muted-foreground">
+                {hasAnyAccount
+                  ? `Todavía no tienes cuentas en ${currency}.`
+                  : "Cuando crees una cuenta, su saldo aparecerá aquí."}
+              </p>
+            )}
 
-          {otherCurrencies.length > 0 && (
-            <p className="mt-3 text-[11px] leading-5 text-sidebar-foreground/55">
-              También tienes cuentas en{" "}
-              {otherCurrencies.map((option, index) => (
-                <span key={option}>
-                  <Link
-                    href={`/?moneda=${option}`}
-                    className="underline underline-offset-2 hover:text-sidebar-foreground"
-                  >
-                    {option}
-                  </Link>
-                  {index < otherCurrencies.length - 1 ? " · " : ""}
-                </span>
-              ))}
-              .
-            </p>
-          )}
+            {otherCurrencies.length > 0 && (
+              <p className="mt-3 text-[11px] leading-5 text-muted-foreground">
+                También tienes cuentas en{" "}
+                {otherCurrencies.map((option, index) => (
+                  <span key={option}>
+                    <Link
+                      href={`/?moneda=${option}`}
+                      className="underline underline-offset-2 hover:text-foreground"
+                    >
+                      {option}
+                    </Link>
+                    {index < otherCurrencies.length - 1 ? " · " : ""}
+                  </span>
+                ))}
+                .
+              </p>
+            )}
 
-          <p className="mt-4 border-t border-sidebar-border pt-3 text-[11px] leading-5 text-sidebar-foreground/45">
-            Los saldos derivan de tus movimientos, nunca se guardan como un
-            número aparte. Cada moneda se muestra por separado.
-          </p>
+            <p className="mt-4 border-t border-border pt-3 text-[11px] leading-5 text-muted-foreground">
+              Los saldos derivan de tus movimientos, nunca se guardan como un
+              número aparte. Cada moneda se muestra por separado.
+            </p>
+          </div>
         </section>
       </div>
     </div>

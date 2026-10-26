@@ -45,28 +45,33 @@ export function MonthlySummaryStrip({
   return (
     <section aria-label={`Resumen del mes en ${currency}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-medium text-foreground">
+        <h2 className="text-[15px] font-semibold text-foreground">
           Resumen del mes{" "}
           <span className="font-normal text-muted-foreground">· {currency}</span>
         </h2>
         {action}
       </div>
 
-      <dl className="mt-2 grid grid-cols-2 border-y border-border lg:grid-cols-4">
+      <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
         {items.map((item, index) => (
           <div
             key={item.label}
             className={cn(
-              "px-4 py-4",
-              index === 0 && "border-r border-b border-border lg:border-b-0",
-              index === 1 && "border-b border-border lg:border-r lg:border-b-0",
-              index === 2 && "border-r border-border",
+              "min-w-0 px-4 py-4 sm:px-5",
+              index === 3 ? "bg-accent/45" : "bg-card",
             )}
           >
-            <dt className="text-xs text-muted-foreground">{item.label}</dt>
+            <dt
+              className={cn(
+                "truncate text-[11px] font-medium tracking-[0.07em] uppercase",
+                index === 3 ? "text-brand" : "text-muted-foreground",
+              )}
+            >
+              {item.label}
+            </dt>
             <dd
               className={cn(
-                "mt-1 font-mono text-lg tabular-nums",
+                "mt-2 font-mono text-[17px] leading-none tabular-nums sm:text-[19px]",
                 item.className,
               )}
             >
@@ -75,7 +80,7 @@ export function MonthlySummaryStrip({
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className="mt-2.5 text-[11px] leading-5 text-muted-foreground">
         Las transferencias y los cambios de divisas no cuentan como ingreso ni
         gasto.
       </p>

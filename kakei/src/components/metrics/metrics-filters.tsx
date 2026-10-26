@@ -31,7 +31,7 @@ export function MetricsFilters({
   return (
     <section
       aria-label="Filtros de métricas"
-      className="rounded-xl border border-border bg-card p-4"
+      className="rounded-lg border border-border bg-card shadow-kcard p-4"
     >
       <form
         method="get"

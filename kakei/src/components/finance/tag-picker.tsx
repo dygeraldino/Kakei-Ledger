@@ -145,7 +145,7 @@ export function TagPicker({
       <div className="flex items-baseline justify-between gap-3">
         <label
           htmlFor={inputId}
-          className="text-sm leading-none font-medium text-foreground"
+          className="text-[13px] leading-none font-medium text-foreground"
         >
           Etiquetas{" "}
           <span className="font-normal text-muted-foreground">(opcional)</span>
@@ -184,7 +184,7 @@ export function TagPicker({
       >
         <Combobox.InputGroup
           className={cn(
-            "mt-1.5 flex min-h-10 w-full cursor-text flex-wrap items-center rounded-md border border-input bg-transparent px-2 py-1.5 text-sm transition-colors",
+            "mt-1.5 flex min-h-10 w-full cursor-text flex-wrap items-center rounded-lg border border-input bg-transparent px-2 py-1.5 text-sm transition-colors",
             "focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20",
             error && "border-destructive",
           )}
@@ -198,7 +198,7 @@ export function TagPicker({
                 {value.map((tag) => (
                   <Combobox.Chip
                     key={tag.id}
-                    className="inline-flex h-6 max-w-full items-center gap-1 rounded-full border border-border bg-muted/50 pr-0.5 pl-2 text-xs text-foreground outline-none focus-within:border-primary data-highlighted:border-primary"
+                    className="inline-flex h-6 max-w-full items-center gap-1 rounded-full border border-border bg-muted/50 pr-0.5 pl-2 text-[11.5px] text-foreground outline-none focus-within:border-primary data-highlighted:border-primary"
                     aria-label={tag.name}
                     aria-description="Pulsa Retroceso o Suprimir para quitarla"
                   >
@@ -235,7 +235,7 @@ export function TagPicker({
 
         <Combobox.Portal>
           <Combobox.Positioner className="z-50 outline-none" sideOffset={4}>
-            <Combobox.Popup className="max-h-[min(var(--available-height),16rem)] w-[var(--anchor-width)] max-w-[var(--available-width)] overflow-y-auto overscroll-contain rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md">
+            <Combobox.Popup className="max-h-[min(var(--available-height),16rem)] w-[var(--anchor-width)] max-w-[var(--available-width)] overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md">
               <Combobox.Empty>
                 <p className="px-2 py-2 text-sm text-muted-foreground">
                   {trimmedQuery

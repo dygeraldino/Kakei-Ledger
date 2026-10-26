@@ -150,11 +150,13 @@ export function KpiCards({
 
   return (
     <section aria-label="Indicadores del período">
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
         {items.map((item) => (
           <div key={item.label} className="min-w-0 bg-card p-4 sm:p-5">
             <div className="flex items-start justify-between gap-2">
-              <dt className="text-xs text-muted-foreground">{item.label}</dt>
+              <dt className="text-[10.5px] font-medium tracking-[0.07em] text-muted-foreground uppercase">
+                {item.label}
+              </dt>
               <dd className="shrink-0">
                 <DeltaBadge
                   label={item.badge}
@@ -166,19 +168,19 @@ export function KpiCards({
             </div>
             <dd
               className={cn(
-                "mt-2.5 font-mono text-base leading-tight tabular-nums sm:text-xl",
+                "mt-2.5 font-mono text-[17px] leading-tight tracking-[-0.02em] tabular-nums sm:text-[21px]",
                 item.valueClassName,
               )}
             >
               {item.value}
             </dd>
-            <dd className="mt-1.5 text-xs leading-5 text-muted-foreground">
+            <dd className="mt-2 text-[11.5px] leading-5 text-muted-foreground">
               {item.hint}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-xs text-muted-foreground">
+      <p className="mt-2.5 text-[11px] text-muted-foreground">
         Comparado con {comparisonLabel}.
       </p>
     </section>

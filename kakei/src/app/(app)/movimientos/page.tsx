@@ -74,8 +74,8 @@ export default async function MovementsPage({
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <section className="order-2 space-y-5 lg:order-1">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-base font-medium text-foreground">El libro</h2>
-            <p className="text-xs text-muted-foreground">
+            <h2 className="text-[15px] font-semibold text-foreground">El libro</h2>
+            <p className="text-[11.5px] text-muted-foreground">
               {rows.length === 0
                 ? "Sin registros"
                 : rows.length === LEDGER_LIMIT
@@ -112,7 +112,7 @@ export default async function MovementsPage({
 
         <div
           id="nuevo-movimiento"
-          className="order-1 lg:sticky lg:top-8 lg:order-2"
+          className="order-1 lg:order-2 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:rounded-lg"
         >
           <TransactionForm
             accounts={accounts}

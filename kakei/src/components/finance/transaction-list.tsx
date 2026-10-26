@@ -12,8 +12,8 @@ const amountTone: Record<TransactionDisplay["tone"], string> = {
   income: "text-income",
   expense: "text-expense",
   donation: "text-donation",
-  transfer: "text-foreground",
-  exchange: "text-foreground",
+  transfer: "text-transfer",
+  exchange: "text-transfer",
 };
 
 function TransactionRow({
@@ -30,10 +30,10 @@ function TransactionRow({
       <TypeMark tone={transaction.tone} />
 
       <div className="min-w-0 pt-0.5">
-        <p className="truncate text-sm font-medium text-foreground">
+        <p className="truncate text-[13.5px] font-medium text-foreground">
           {transaction.title}
         </p>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+        <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
           {transaction.subtitle}
           {transaction.note ? ` · ${transaction.note}` : ""}
         </p>
@@ -58,7 +58,7 @@ function TransactionRow({
         <div className="pt-0.5 text-right">
           <p
             className={cn(
-              "font-mono text-sm whitespace-nowrap tabular-nums",
+              "font-mono text-[13.5px] whitespace-nowrap tabular-nums",
               amountTone[transaction.tone],
             )}
           >
@@ -70,7 +70,7 @@ function TransactionRow({
             </p>
           )}
           {showDate && (
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
               {formatDayShort(transaction.date)}
             </p>
           )}
@@ -119,7 +119,7 @@ export function TransactionGroupList({
   const groups = groupTransactionsByDate(transactions);
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-8">
       {groups.map((group) => {
         // A day can mix currencies; each one keeps its own total instead of
         // being added into a single meaningless number.
@@ -133,19 +133,19 @@ export function TransactionGroupList({
         return (
           <section key={group.date}>
             <div className="flex items-baseline justify-between gap-4 border-b border-border pb-2">
-              <h2 className="text-sm font-medium text-foreground">
+              <h2 className="text-[13.5px] font-semibold text-foreground">
                 {formatDayLong(group.date)}
               </h2>
               <div className="flex flex-wrap items-baseline justify-end gap-x-3 gap-y-1">
                 {dayTotals.length === 0 ? (
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground">
                     Sin cambio
                   </span>
                 ) : (
                   dayTotals.map((entry) => (
                     <span
                       key={entry.currency}
-                      className="font-mono text-xs whitespace-nowrap tabular-nums text-muted-foreground"
+                      className="font-mono text-[11.5px] whitespace-nowrap tabular-nums text-muted-foreground"
                     >
                       {`${entry.total > 0 ? "+" : "−"}${formatMoney(Math.abs(entry.total), entry.currency)}`}
                     </span>

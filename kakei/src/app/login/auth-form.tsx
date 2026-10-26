@@ -96,11 +96,11 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
               : "Entrar a Kakei"}
         </Button>
 
-        <p className="text-center text-xs leading-5 text-muted-foreground">
-          {isSignUp
-            ? "Al crear una cuenta aceptas que tus datos se guarden en esta instancia de Kakei."
-            : "Tus datos solo son visibles para tu usuario."}
-        </p>
+        {isSignUp && (
+          <p className="text-center text-xs leading-5 text-muted-foreground">
+            Tus datos se quedan solo en esta instancia de Kakei.
+          </p>
+        )}
       </form>
 
       {canResend ? (

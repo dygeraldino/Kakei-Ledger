@@ -35,11 +35,11 @@ function NewAccountForm({ onDone }: { onDone: () => void }) {
   }, [state.status, onDone]);
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <section className="max-w-3xl rounded-lg border border-border bg-card shadow-kcard p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-base font-medium text-foreground">Nueva cuenta</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h2 className="text-[15px] font-semibold text-foreground">Nueva cuenta</h2>
+          <p className="mt-1.5 text-[13px] leading-6 text-muted-foreground">
             Dile cuánta plata ya hay en ella; nunca se registra como ingreso.
           </p>
         </div>
@@ -84,7 +84,7 @@ function NewAccountForm({ onDone }: { onDone: () => void }) {
               <label
                 key={kind}
                 className={cn(
-                  "flex h-10 cursor-pointer items-center justify-center rounded-md border border-input px-3 text-sm text-muted-foreground transition-colors",
+                  "flex h-10 cursor-pointer items-center justify-center rounded-lg border border-input px-3 text-sm text-muted-foreground transition-colors",
                   "has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:font-medium has-[:checked]:text-primary",
                   "focus-within:ring-3 focus-within:ring-ring/20",
                 )}

@@ -99,12 +99,13 @@ export function TrendChart({
         Evolución por {bucket === "day" ? "día" : bucket === "week" ? "semana" : "mes"} de gastos, ingresos y donaciones. La tabla de datos está disponible justo debajo del gráfico.
       </figcaption>
 
-      <div className="h-[300px] w-full min-w-0">
+      <div className="h-[280px] w-full min-w-0 sm:h-[340px]">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <LineChart data={series} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid
               strokeDasharray="3 3"
               stroke="var(--border)"
+              strokeOpacity={0.8}
               vertical={false}
             />
             <XAxis
@@ -126,13 +127,15 @@ export function TrendChart({
             />
             <Tooltip
               content={<ChartTooltip bucket={bucket} currency={currency} />}
-              cursor={{ stroke: "var(--border)" }}
+              cursor={{ stroke: "var(--border)", strokeDasharray: "3 3" }}
             />
             <Legend
-              verticalAlign="bottom"
-              height={28}
+              verticalAlign="top"
+              align="right"
+              height={32}
               iconType="plainline"
-              wrapperStyle={{ fontSize: 12 }}
+              iconSize={12}
+              wrapperStyle={{ fontSize: 11, paddingBottom: 8 }}
             />
             {seriesConfig.map((config) => (
               <Line
@@ -142,8 +145,11 @@ export function TrendChart({
                 name={config.label}
                 stroke={config.color}
                 strokeWidth={2}
-                dot={showDots ? { r: 2 } : false}
-                activeDot={{ r: 4 }}
+                strokeLinecap="round"
+                animationDuration={650}
+                animationEasing="ease-out"
+                dot={showDots ? { r: 2.5, strokeWidth: 2 } : false}
+                activeDot={{ r: 4, strokeWidth: 2 }}
               />
             ))}
           </LineChart>

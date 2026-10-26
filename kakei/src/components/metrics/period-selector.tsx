@@ -24,7 +24,7 @@ export function PeriodSelector({
 }) {
   return (
     <nav aria-label="Período de análisis">
-      <ul className="flex flex-wrap gap-1">
+      <ul className="flex flex-wrap gap-0.5 rounded-lg border border-border bg-card p-1">
         {selectablePeriodPresets.map((option) => {
           const active = option === preset;
 
@@ -40,10 +40,10 @@ export function PeriodSelector({
                 })}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-8 items-center rounded-md border px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  "inline-flex h-8 items-center rounded-md px-2.5 text-[12px] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                   active
-                    ? "border-primary bg-primary font-medium text-primary-foreground"
-                    : "border-border bg-card text-muted-foreground hover:border-ring/40 hover:text-foreground",
+                    ? "bg-primary font-semibold text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
                 )}
               >
                 {periodPresetLabels[option]}
@@ -51,6 +51,16 @@ export function PeriodSelector({
             </li>
           );
         })}
+        {preset === "custom" && (
+          <li>
+            <span
+              aria-current="page"
+              className="inline-flex h-8 items-center rounded-md bg-primary px-2.5 text-[12px] font-semibold whitespace-nowrap text-primary-foreground"
+            >
+              Personalizado
+            </span>
+          </li>
+        )}
       </ul>
     </nav>
   );

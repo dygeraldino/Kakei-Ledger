@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-kakei-sans);
+  --font-sans: var(--font-kakei-manrope), var(--font-kakei-sans);
   --font-mono: var(--font-kakei-mono);
-  --font-heading: var(--font-kakei-sans);
+  --font-heading: var(--font-kakei-manrope), var(--font-kakei-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -41,11 +41,15 @@
   --color-card: var(--card);
   --color-paper: var(--paper);
   --color-ink: var(--ink);
+  --color-brand: var(--brand);
   --color-line: var(--line);
   --color-stamp: var(--stamp);
   --color-income: var(--income);
   --color-expense: var(--expense);
   --color-donation: var(--donation);
+  --color-transfer: var(--transfer);
+  --shadow-kcard: 0 0 0.5px 0 rgba(0, 0, 0, 0.14),
+    0 1px 1px 0 rgba(0, 0, 0, 0.24);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -57,87 +61,53 @@
 
 :root {
   color-scheme: light;
-  --paper: #f4f3ec;
-  --ink: #1e2a32;
+  /* Kakei re-skin: sistema Starbucks (DESIGN.md), solo tema claro.
+     - Lienzo cálido crema; nunca blanco puro de fondo.
+     - Cuatro roles: Green Accent (#00754A) para CTA/foco,
+       Starbucks Green (#006241) para marcas de encabezado,
+       House Green (#1E3932) para bandas y sidebar.
+       El oro queda reservado; donación es un color de datos, no de chrome. */
+  --paper: #f2f0eb;
+  --ink: rgba(0, 0, 0, 0.87);
   --background: var(--paper);
   --foreground: var(--ink);
-  --card: #fbfaf4;
+  --card: #ffffff;
   --card-foreground: var(--ink);
-  --popover: #fbfaf4;
+  --popover: #f9f9f9;
   --popover-foreground: var(--ink);
-  --primary: #203b57;
-  --primary-foreground: #f7f4e9;
-  --secondary: #e9e6da;
-  --secondary-foreground: #203b57;
-  --muted: #ece9de;
-  --muted-foreground: #5b635d;
-  --accent: #e7e3d4;
-  --accent-foreground: #203b57;
-  --destructive: #a33b2b;
-  --border: #d9d5c6;
-  --input: #d3cfc0;
-  --ring: #203b57;
-  --line: #d9d5c6;
-  --stamp: #b23a2b;
-  --income: #2f6b4f;
-  --expense: #a33b2b;
-  --donation: #8a6420;
-  --chart-1: #203b57;
-  --chart-2: #2f6b4f;
-  --chart-3: #a33b2b;
-  --chart-4: #8a6420;
-  --chart-5: #7b8078;
-  --radius: 0.5rem;
-  --sidebar: #1b3148;
-  --sidebar-foreground: #ece8da;
-  --sidebar-primary: #f7f4e9;
-  --sidebar-primary-foreground: #1b3148;
-  --sidebar-accent: #27435f;
-  --sidebar-accent-foreground: #f7f4e9;
-  --sidebar-border: #355068;
-  --sidebar-ring: #f7f4e9;
-}
-
-.dark {
-  color-scheme: dark;
-  --paper: #16232c;
-  --ink: #ece9de;
-  --background: var(--paper);
-  --foreground: var(--ink);
-  --card: #1d2d38;
-  --card-foreground: var(--ink);
-  --popover: #1d2d38;
-  --popover-foreground: var(--ink);
-  --primary: #d9d3c2;
-  --primary-foreground: #1b3148;
-  --secondary: #263741;
+  --primary: #00754a;
+  --primary-foreground: #ffffff;
+  --secondary: #edebe9;
   --secondary-foreground: var(--ink);
-  --muted: #22333d;
-  --muted-foreground: #b6bcb5;
-  --accent: #2a3c46;
-  --accent-foreground: var(--ink);
-  --destructive: #d47a68;
-  --border: #324650;
-  --input: #3a4e58;
-  --ring: #d9d3c2;
-  --line: #324650;
-  --stamp: #d47a68;
-  --income: #7fbd97;
-  --expense: #d47a68;
-  --donation: #c9a45e;
-  --chart-1: #d9d3c2;
-  --chart-2: #7fbd97;
-  --chart-3: #d47a68;
-  --chart-4: #c9a45e;
-  --chart-5: #8d9791;
-  --sidebar: #12222e;
-  --sidebar-foreground: #ece8da;
-  --sidebar-primary: #f7f4e9;
-  --sidebar-primary-foreground: #12222e;
-  --sidebar-accent: #1f3543;
-  --sidebar-accent-foreground: #f7f4e9;
-  --sidebar-border: #2a4250;
-  --sidebar-ring: #f7f4e9;
+  --muted: #edebe9;
+  --muted-foreground: rgba(0, 0, 0, 0.62);
+  --accent: #d4e9e2;
+  --accent-foreground: #1e3932;
+  --destructive: #c82014;
+  --border: rgba(0, 0, 0, 0.1);
+  --input: #d6dbde;
+  --ring: #00754a;
+  --line: #e7e7e7;
+  --stamp: #00754a;
+  --brand: #006241;
+  --income: #00754a;
+  --expense: #c82014;
+  --donation: #8a6420;
+  --transfer: #3e6c96;
+  --chart-1: #00754a;
+  --chart-2: #006241;
+  --chart-3: #1e3932;
+  --chart-4: #8a6420;
+  --chart-5: #7c8b84;
+  --radius: 0.75rem;
+  --sidebar: #1e3932;
+  --sidebar-foreground: rgba(255, 255, 255, 0.7);
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #1e3932;
+  --sidebar-accent: rgba(255, 255, 255, 0.1);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.16);
+  --sidebar-ring: #ffffff;
 }
 
 @layer base {
@@ -152,7 +122,21 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "kern" 1;
+    letter-spacing: -0.01em;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  /* The controls are part of the ledger, not the browser. */
+  input,
+  select,
+  textarea {
+    caret-color: var(--primary);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="date"] {
+    accent-color: var(--primary);
   }
 
   ::selection {
@@ -163,6 +147,24 @@
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--ink) 30%, transparent);
+    border: 3px solid transparent;
+    background-clip: content-box;
   }
 
   h1,

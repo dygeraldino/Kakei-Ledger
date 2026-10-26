@@ -23,18 +23,18 @@ function archiveDescription(tag: TagSummary): string {
 
 export function TagPanel({ tags }: { tags: TagSummary[] }) {
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <section className="rounded-lg border border-border bg-card shadow-kcard p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-medium text-foreground">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
           <Tag className="size-4 text-primary" strokeWidth={1.8} aria-hidden="true" />
           Etiquetas
         </h2>
-        <span className="text-xs text-muted-foreground">
+        <span className="rounded-full border border-border px-2 py-0.5 text-[10.5px] text-muted-foreground">
           {tags.length === 1 ? "1 etiqueta" : `${tags.length} etiquetas`}
         </span>
       </div>
 
-      <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
+      <p className="mt-2 max-w-2xl text-[13px] leading-6 text-muted-foreground">
         Cruzan categorías: «Madre», «Bus», «Taxi». Un movimiento puede llevar
         varias. No aplican a transferencias.
       </p>
@@ -53,12 +53,12 @@ export function TagPanel({ tags }: { tags: TagSummary[] }) {
           {tags.map((tag) => (
             <li
               key={tag.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-1.5"
+              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-2.5"
             >
-              <span className="inline-flex h-6 w-fit max-w-full items-center rounded-full border border-border px-2 text-xs text-foreground">
+              <span className="inline-flex h-6 w-fit max-w-full items-center rounded-full border border-border px-2 text-[11.5px] text-foreground">
                 <span className="truncate">{tag.name}</span>
               </span>
-              <span className="shrink-0 text-xs text-muted-foreground">
+              <span className="shrink-0 text-[11px] text-muted-foreground">
                 {usageLabel(tag)}
               </span>
               <EntityActions

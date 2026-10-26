@@ -31,21 +31,21 @@ export function LoginScreen() {
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative hidden overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex lg:flex-col">
+      <section className="relative hidden overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex lg:flex-col xl:p-14">
         <Brand tone="light" />
 
         <div className="relative z-10 my-auto max-w-xl py-16">
-          <h1 className="text-[clamp(2.75rem,4.5vw,4.5rem)] leading-[0.98] font-semibold tracking-[-0.045em] text-sidebar-primary">
+          <h1 className="text-[clamp(2.75rem,4.5vw,4.5rem)] leading-[0.96] font-semibold tracking-[-0.05em] text-sidebar-primary">
             Cada peso,
             <br />
             en su sitio.
           </h1>
-          <p className="mt-6 max-w-md text-base leading-7 text-sidebar-foreground/70">
+          <p className="mt-6 max-w-md text-[15px] leading-7 text-sidebar-foreground/75">
             Un libro de cuentas para el dinero de todos los días. Registra lo
             que entra y lo que sale, y deja que los saldos se calculen solos.
           </p>
 
-          <ul className="mt-10 space-y-3 border-t border-sidebar-border pt-6 text-sm text-sidebar-foreground/65">
+          <ul className="mt-10 space-y-3 border-t border-sidebar-border pt-6 text-[13.5px] text-sidebar-foreground/85">
             <li className="flex gap-3">
               <span
                 className="mt-2 size-1 shrink-0 rounded-[1px] bg-stamp"
@@ -66,19 +66,19 @@ export function LoginScreen() {
                 className="mt-2 size-1 shrink-0 rounded-[1px] bg-stamp"
                 aria-hidden="true"
               />
-              Cada cuenta en su moneda, sin conversiones ni supuestos.
+              Cada cuenta guarda su propia moneda.
             </li>
           </ul>
         </div>
 
-        <div className="relative z-10 flex items-center justify-between border-t border-sidebar-border pt-4 text-xs text-sidebar-foreground/45">
+        <div className="relative z-10 flex items-center justify-between border-t border-sidebar-border pt-4 text-xs text-sidebar-foreground/80">
           <span>Kakei · Libro de cuentas</span>
-          <span className="font-mono">COP</span>
+          <span className="font-mono tracking-[0.08em]">COP</span>
         </div>
 
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -bottom-24 select-none text-[24rem] leading-none font-semibold text-paper/[0.04]"
+          className="pointer-events-none absolute -right-16 -bottom-28 select-none text-[24rem] leading-none font-semibold text-paper/[0.05]"
         >
           家計
         </span>
