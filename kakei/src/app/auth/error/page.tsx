@@ -14,7 +14,7 @@ export default function AuthErrorPage() {
       <Brand />
 
       <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-12">
-        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-foreground">
+        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-brand">
           No pudimos confirmar tu correo
         </h1>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">

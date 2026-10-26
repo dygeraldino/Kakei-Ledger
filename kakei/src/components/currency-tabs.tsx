@@ -37,11 +37,11 @@ export function CurrencyTabs({
                 href={hrefFor(currency)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-7 items-center rounded-md border px-2.5 font-mono text-[11px] tracking-wide transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                  "inline-flex h-7 items-center rounded-full border px-2.5 font-mono text-[11px] tracking-wide transition-colors focus-visible:ring-2 focus-visible:outline-none",
                   tone === "onDark"
                     ? active
                       ? "border-transparent bg-sidebar-primary font-semibold text-sidebar-primary-foreground focus-visible:ring-sidebar-foreground/50"
-                      : "border-sidebar-border text-sidebar-foreground/70 hover:border-sidebar-foreground/40 hover:text-sidebar-foreground focus-visible:ring-sidebar-foreground/50"
+                      : "border-sidebar-border text-sidebar-foreground/85 hover:border-sidebar-foreground/50 hover:text-sidebar-foreground focus-visible:ring-sidebar-foreground/50"
                     : active
                       ? "border-primary bg-primary font-semibold text-primary-foreground focus-visible:ring-ring/50"
                       : "border-border bg-card text-muted-foreground hover:border-ring/40 hover:text-foreground focus-visible:ring-ring/50",

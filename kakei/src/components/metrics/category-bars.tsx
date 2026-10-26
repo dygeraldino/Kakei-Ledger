@@ -60,17 +60,17 @@ export function CategoryBars({
         <div>
           <h2
             id="metrics-categories"
-            className="text-base font-medium text-foreground"
+            className="text-[15px] font-semibold text-foreground"
           >
             {typeLabel} por categoría
           </h2>
-          <p className="mt-1 text-xs text-muted-foreground">{rangeLabel}</p>
+          <p className="mt-1 text-[11.5px] text-muted-foreground">{rangeLabel}</p>
         </div>
 
         <div
           role="group"
           aria-label="Tipo de movimiento"
-          className="flex gap-1"
+          className="flex gap-0.5 rounded-lg border border-border bg-card p-1"
         >
           {categoryMetrics.map((option) => {
             const active = option === metric;
@@ -81,10 +81,10 @@ export function CategoryBars({
                 href={metricsHref({ preset, from, to, accountId, currency, metric: option })}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-7 items-center rounded-md border px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  "inline-flex h-7 items-center rounded-md px-2.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                   active
-                    ? "border-primary bg-primary font-medium text-primary-foreground"
-                    : "border-border bg-card text-muted-foreground hover:border-ring/40 hover:text-foreground",
+                    ? "bg-primary font-semibold text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
                 )}
               >
                 {categoryMetricLabels[option]}
@@ -94,7 +94,7 @@ export function CategoryBars({
         </div>
       </div>
 
-      <div className="mt-3 rounded-xl border border-border bg-card px-4">
+      <div className="mt-3 rounded-lg border border-border bg-card px-4 shadow-kcard">
         {rows.length === 0 ? (
           <p className="py-8 text-sm text-muted-foreground">
             Sin {typeLabel.toLowerCase()} en este período.
@@ -127,16 +127,16 @@ export function CategoryBars({
                     )}
                   >
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="truncate text-sm font-medium text-foreground">
+                      <span className="truncate text-[13.5px] font-medium text-foreground">
                         {row.name}
                       </span>
-                      <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
+                      <span className="shrink-0 font-mono text-[13.5px] tabular-nums text-foreground">
                         {formatMoney(row.amount, currency)}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
                         <div
                           className={cn(
                             "h-full rounded-full",
@@ -145,7 +145,7 @@ export function CategoryBars({
                           style={{ width: `${Math.max(share, 2)}%` }}
                         />
                       </div>
-                      <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                      <span className="w-12 shrink-0 text-right text-[11.5px] tabular-nums text-muted-foreground">
                         {formatPercentValue(share)}
                       </span>
                       <DeltaBadge
@@ -156,7 +156,7 @@ export function CategoryBars({
                         )}
                         tone={deltaTone(metric, row.amount, row.previousAmount)}
                         title="Comparado con el período anterior"
-                        className="w-[4.5rem] justify-end"
+                        className="w-20 justify-end whitespace-nowrap"
                       />
                       <ChevronRight
                         className={cn(
@@ -175,15 +175,15 @@ export function CategoryBars({
               <li>
                 <div className="-mx-4 grid gap-2 px-4 py-3">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="truncate text-sm font-medium text-foreground">
+                    <span className="truncate text-[13.5px] font-medium text-foreground">
                       {other.name}
                     </span>
-                    <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
+                    <span className="shrink-0 font-mono text-[13.5px] tabular-nums text-foreground">
                       {formatMoney(other.amount, currency)}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+                    <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
                       <div
                         className={cn("h-full rounded-full", barTone[metric])}
                         style={{
@@ -191,11 +191,11 @@ export function CategoryBars({
                         }}
                       />
                     </div>
-                    <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                    <span className="w-12 shrink-0 text-right text-[11.5px] tabular-nums text-muted-foreground">
                       {formatPercentValue(categoryShare(other.amount, total))}
                     </span>
                     <span
-                      className="w-[4.5rem] shrink-0 text-right text-[11px] text-muted-foreground"
+                      className="w-20 shrink-0 text-right text-[11px] text-muted-foreground"
                       title="La composición de Otras cambia entre períodos, así que no se compara"
                     >
                       —

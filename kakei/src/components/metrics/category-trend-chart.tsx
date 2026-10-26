@@ -101,6 +101,7 @@ export function CategoryTrendChart({
             <CartesianGrid
               strokeDasharray="3 3"
               stroke="var(--border)"
+              strokeOpacity={0.8}
               vertical={false}
             />
             <XAxis
@@ -129,7 +130,7 @@ export function CategoryTrendChart({
                   currency={currency}
                 />
               }
-              cursor={{ stroke: "var(--border)" }}
+              cursor={{ stroke: "var(--border)", strokeDasharray: "3 3" }}
             />
             <Line
               type="monotone"
@@ -137,8 +138,11 @@ export function CategoryTrendChart({
               name={categoryMetricLabels[metric]}
               stroke={config.color}
               strokeWidth={2}
-              dot={series.length <= 16 ? { r: 2 } : false}
-              activeDot={{ r: 4 }}
+              strokeLinecap="round"
+              animationDuration={650}
+              animationEasing="ease-out"
+              dot={series.length <= 16 ? { r: 2.5, strokeWidth: 2 } : false}
+              activeDot={{ r: 4, strokeWidth: 2 }}
             />
           </LineChart>
         </ResponsiveContainer>

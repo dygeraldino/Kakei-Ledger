@@ -26,7 +26,7 @@ export default function AppError({
         <CircleAlert className="size-6" />
       </span>
 
-      <h1 className="mt-5 text-2xl font-semibold tracking-[-0.025em] text-foreground">
+      <h1 className="mt-5 text-2xl font-semibold tracking-[-0.025em] text-brand">
         No pudimos abrir esta página
       </h1>
       <p className="mt-2 text-sm leading-6 text-muted-foreground">

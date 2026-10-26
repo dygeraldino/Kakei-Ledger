@@ -34,16 +34,16 @@ export function CategoryPanel({
   categories: CategorySummary[];
 }) {
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
+    <section className="rounded-lg border border-border bg-card shadow-kcard p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-medium text-foreground">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
           <span
-            className={cn("size-2 rounded-[1px]", kindDot[kind])}
+            className={cn("size-2 rounded-full", kindDot[kind])}
             aria-hidden="true"
           />
           {categoryKindLabels[kind]}
         </h2>
-        <span className="text-xs text-muted-foreground">
+        <span className="rounded-full border border-border px-2 py-0.5 text-[10.5px] text-muted-foreground">
           {categories.length === 1
             ? "1 categoría"
             : `${categories.length} categorías`}
@@ -64,20 +64,22 @@ export function CategoryPanel({
           {categories.map((category) => (
             <li
               key={category.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-1.5"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
             >
-              <span className="truncate text-sm text-foreground">
+              <span className="col-start-1 row-start-1 truncate text-[13.5px] text-foreground">
                 {category.name}
               </span>
-              <span className="shrink-0 text-xs text-muted-foreground">
+              <span className="col-start-1 row-start-2 text-[11px] text-muted-foreground sm:col-start-2 sm:row-start-1">
                 {usageLabel(category)}
               </span>
-              <EntityActions
-                kind="category"
-                id={category.id}
-                name={category.name}
-                archiveDescription={archiveDescription(category)}
-              />
+              <div className="col-start-2 row-span-2 row-start-1 sm:col-start-3 sm:row-span-1">
+                <EntityActions
+                  kind="category"
+                  id={category.id}
+                  name={category.name}
+                  archiveDescription={archiveDescription(category)}
+                />
+              </div>
             </li>
           ))}
         </ul>

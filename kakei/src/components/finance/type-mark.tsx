@@ -22,11 +22,11 @@ const toneMeta: Record<
   },
   transfer: {
     icon: ArrowLeftRight,
-    className: "bg-primary/10 text-primary",
+    className: "bg-transfer/10 text-transfer",
   },
   exchange: {
     icon: Repeat,
-    className: "bg-primary/10 text-primary",
+    className: "bg-transfer/10 text-transfer",
   },
 };
 
@@ -43,7 +43,7 @@ export function TypeMark({
   return (
     <span
       className={cn(
-        "grid size-8 shrink-0 place-items-center rounded-md",
+        "grid size-9 shrink-0 place-items-center rounded-lg",
         meta.className,
         className,
       )}

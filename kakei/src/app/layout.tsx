@@ -1,12 +1,34 @@
 import type { Metadata } from "next";
-import { Spline_Sans_Mono, Zen_Kaku_Gothic_New } from "next/font/google";
+import localFont from "next/font/local";
+import { Manrope, Spline_Sans_Mono } from "next/font/google";
 
 import "./globals.css";
 
-const kakeiSans = Zen_Kaku_Gothic_New({
-  variable: "--font-kakei-sans",
+// Manrope: sustituta abierta de SoDoSans (ver DESIGN.md) para la voz latina.
+const kakeiManrope = Manrope({
+  variable: "--font-kakei-manrope",
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+// Zen Kaku Gothic New, recortada a los dos kanji de la marca (家計). El
+// recorte evita depender de una fuente CJK instalada en el sistema y pesa
+// ~1 KB por peso, así que la marca se ve igual en todos los equipos.
+const kakeiSans = localFont({
+  src: [
+    {
+      path: "./fonts/zen-kaku-kakei-400.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "./fonts/zen-kaku-kakei-700.woff2",
+      weight: "700",
+      style: "normal",
+    },
+  ],
+  variable: "--font-kakei-sans",
   display: "swap",
 });
 
@@ -28,7 +50,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${kakeiSans.variable} ${kakeiMono.variable}`}>
+    <html
+      lang="es"
+      className={`${kakeiManrope.variable} ${kakeiSans.variable} ${kakeiMono.variable}`}
+    >
       <body className="min-h-dvh bg-background text-foreground">{children}</body>
     </html>
   );

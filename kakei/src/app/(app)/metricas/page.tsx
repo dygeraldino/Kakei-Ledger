@@ -316,16 +316,16 @@ export default async function MetricsPage({
                     <div className="flex flex-wrap items-baseline justify-between gap-3">
                       <h2
                         id="metrics-trend"
-                        className="text-base font-medium text-foreground"
+                        className="text-[15px] font-semibold text-foreground"
                       >
                         Evolución
                       </h2>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[11.5px] text-muted-foreground">
                         {rangeLabel}
                       </p>
                     </div>
 
-                    <div className="mt-3 rounded-xl border border-border bg-card p-4">
+                    <div className="mt-3 rounded-lg border border-border bg-card p-4 shadow-kcard sm:p-5">
                       <TrendChart
                         series={analytics.series}
                         bucket={period.bucket}

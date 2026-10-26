@@ -87,17 +87,21 @@ export function CategoryDrill({
         <div className="min-w-0">
           <h2
             id="metrics-drill"
-            className="text-base font-medium text-foreground"
+            className="text-[15px] font-semibold text-foreground"
           >
             Detalle: {categoryName}
           </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-[11.5px] text-muted-foreground">
             {categoryMetricLabels[metric]} · {rangeLabel}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div role="group" aria-label="Tipo de movimiento" className="flex gap-1">
+          <div
+            role="group"
+            aria-label="Tipo de movimiento"
+            className="flex gap-0.5 rounded-lg border border-border bg-card p-1"
+          >
             {categoryMetrics.map((option) => {
               const active = option === metric;
 
@@ -115,10 +119,10 @@ export function CategoryDrill({
                   })}#detalle`}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-7 items-center rounded-md border px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                    "inline-flex h-7 items-center rounded-md px-2.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
                     active
-                      ? "border-primary bg-primary font-medium text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:border-ring/40 hover:text-foreground",
+                      ? "bg-primary font-semibold text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
                   )}
                 >
                   {categoryMetricLabels[option]}
@@ -143,8 +147,8 @@ export function CategoryDrill({
       </div>
 
       <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-start">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-xs text-muted-foreground">
+        <div className="rounded-lg border border-border bg-card shadow-kcard p-4">
+          <p className="text-[11.5px] text-muted-foreground">
             Total de {categoryMetricLabels[metric].toLowerCase()}
           </p>
           <p className="mt-1.5 font-mono text-2xl leading-none tabular-nums text-foreground">
@@ -158,12 +162,12 @@ export function CategoryDrill({
               tone={deltaTone(metric, amount, previousAmount)}
               title={`Comparado con ${comparisonLabel}`}
             />
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[11.5px] text-muted-foreground">
               vs. {comparisonLabel}
             </span>
           </div>
 
-          <dl className="mt-4 space-y-2 border-t border-border pt-3 text-xs">
+          <dl className="mt-4 space-y-2 border-t border-border pt-3 text-[11.5px]">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-muted-foreground">Del total del período</dt>
               <dd className="font-mono tabular-nums text-foreground">
@@ -179,7 +183,7 @@ export function CategoryDrill({
           </dl>
         </div>
 
-        <div className="min-w-0 rounded-xl border border-border bg-card p-4">
+        <div className="min-w-0 rounded-lg border border-border bg-card shadow-kcard p-4">
           <CategoryTrendChart
             series={series}
             bucket={bucket}
@@ -192,13 +196,13 @@ export function CategoryDrill({
 
       <div className="mt-5">
         <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-sm font-medium text-foreground">Movimientos</h3>
-          <p className="text-xs text-muted-foreground">
+          <h3 className="text-[13.5px] font-semibold text-foreground">Movimientos</h3>
+          <p className="text-[11.5px] text-muted-foreground">
             {total === 1 ? "1 movimiento" : `${total} movimientos`}
           </p>
         </div>
 
-        <div className="mt-2 rounded-xl border border-border bg-card px-5">
+        <div className="mt-2 rounded-lg border border-border bg-card shadow-kcard px-5">
           {transactions.length > 0 ? (
             <TransactionList transactions={transactions} showDate />
           ) : (
