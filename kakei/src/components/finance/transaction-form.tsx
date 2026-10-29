@@ -1,6 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useId, useMemo, useState } from "react";
+import {
+  useActionState,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -17,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { IDLE_FORM_STATE } from "@/lib/action-state";
+import { IDLE_FORM_STATE, type FormActionState } from "@/lib/action-state";
 import {
   transactionTypeActionLabels,
   transactionTypeLabels,
@@ -41,6 +48,11 @@ import type {
   TransactionDisplay,
   TransactionType,
 } from "@/lib/domain/types";
+import {
+  clampDateToToday,
+  readLastMovementDate,
+  storeLastMovementDate,
+} from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import {
   createTransactionAction,
@@ -65,6 +77,44 @@ const typeOrder: TransactionType[] = [
   "transfer",
   "exchange",
 ];
+
+const subscribeToNothing = () => () => {};
+
+/**
+ * The creation action plus the date convenience: when the movement commits,
+ * the date it carries becomes the one the next registration starts from.
+ * The form already resets itself on any resolution, so the stored date and
+ * the field agree either way.
+ */
+async function createTransactionStoringDate(
+  previousState: FormActionState,
+  formData: FormData,
+) {
+  const result = await createTransactionAction(previousState, formData);
+
+  if (result.status === "success") {
+    const occurredOn = formData.get("occurredOn");
+    if (typeof occurredOn === "string" && occurredOn.length > 0) {
+      storeLastMovementDate(occurredOn);
+    }
+  }
+
+  return result;
+}
+
+/**
+ * The stored date is external state the server cannot see, so the server and
+ * the hydration pass render with "today" and React settles on the stored one
+ * right after hydrating. useSyncExternalStore keeps that correction from
+ * turning into a hydration warning.
+ */
+function useLastMovementDateFallback(today: string) {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => clampDateToToday(readLastMovementDate(), today),
+    () => today,
+  );
+}
 
 function expectedKindFor(type: TransactionType) {
   return type === "income" ? "income" : "expense";
@@ -207,7 +257,7 @@ export function TransactionForm({
     : (preferredCounterpart ?? startingDestinations[0]?.id ?? "");
 
   const [state, action, pending] = useActionState(
-    editing ? updateTransactionAction : createTransactionAction,
+    editing ? updateTransactionAction : createTransactionStoringDate,
     IDLE_FORM_STATE,
   );
   const formId = useId();
@@ -234,6 +284,14 @@ export function TransactionForm({
   // React resets the form after a successful action, including its hidden
   // inputs. Remounting the picker clears its chips at the same moment.
   const [formReset, setFormReset] = useState(0);
+
+  // The date behaves like the type: it stays for the next registration. The
+  // value the user touches wins over the stored or movement date; editing
+  // always starts from that movement's date.
+  const storedDate = useLastMovementDateFallback(today);
+  const [userDate, setUserDate] = useState<string | null>(null);
+  const currentDate =
+    userDate ?? (editing ? transaction.date : storedDate);
 
   useEffect(() => {
     if (state.status === "success" && onSuccess) onSuccess();
@@ -790,7 +848,10 @@ export function TransactionForm({
             id={`${formId}-date`}
             name="occurredOn"
             type="date"
-            defaultValue={editing ? transaction.date : today}
+            value={currentDate}
+            onChange={(event) => {
+              if (event.target.value) setUserDate(event.target.value);
+            }}
             required
             className="mt-1.5 h-10"
             aria-invalid={Boolean(state.fieldErrors?.occurredOn)}

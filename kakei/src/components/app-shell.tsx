@@ -2,6 +2,7 @@ import { LogOut } from "lucide-react";
 
 import { Brand } from "@/components/brand";
 import { MobileNav, SidebarNav } from "@/components/app-nav";
+import { RefreshButton } from "@/components/refresh-button";
 import { Button } from "@/components/ui/button";
 import { signOutAction } from "@/modules/auth/actions";
 
@@ -54,16 +55,19 @@ export function AppShell({
 
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-sm lg:hidden">
         <Brand compact />
-        <form action={signOutAction}>
-          <Button
-            type="submit"
-            variant="ghost"
-            size="icon"
-            aria-label="Cerrar sesión"
-          >
-            <LogOut aria-hidden="true" />
-          </Button>
-        </form>
+        <div className="flex items-center gap-1">
+          <RefreshButton className="text-muted-foreground hover:text-foreground" />
+          <form action={signOutAction}>
+            <Button
+              type="submit"
+              variant="ghost"
+              size="icon"
+              aria-label="Cerrar sesión"
+            >
+              <LogOut aria-hidden="true" />
+            </Button>
+          </form>
+        </div>
       </header>
 
       <main className="lg:pl-[248px]">

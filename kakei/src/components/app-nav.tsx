@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { RefreshButton } from "@/components/refresh-button";
 
 type NavItem = {
   href: string;
@@ -36,9 +37,15 @@ export function SidebarNav() {
 
   return (
     <nav aria-label="Navegación principal" className="px-3">
-      <p className="px-3 pb-2 text-[10px] font-medium tracking-[0.16em] text-sidebar-foreground/75 uppercase">
-        Tu libro
-      </p>
+      <div className="flex items-center justify-between gap-2 pr-3 pb-2 pl-6">
+        <p className="text-[10px] font-medium tracking-[0.16em] text-sidebar-foreground/75 uppercase">
+          Tu libro
+        </p>
+        <RefreshButton
+          size="icon-xs"
+          className="text-sidebar-foreground/60 hover:bg-white/[0.08] hover:text-sidebar-primary"
+        />
+      </div>
       <ul className="space-y-0.5">
         {navItems.map((item) => {
           const active = isActive(pathname, item.href);
