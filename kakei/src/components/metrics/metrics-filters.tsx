@@ -93,7 +93,9 @@ export function MetricsFilters({
           </Button>
           <Button
             variant="ghost"
-            render={<Link href="/metricas" />}
+            /* An explicit period, not the bare default: "Restablecer"
+               records "mes" as the period to come back to. */
+            render={<Link href="/metricas?p=mes" />}
             nativeButton={false}
             className="h-10"
           >

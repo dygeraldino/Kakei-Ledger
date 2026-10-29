@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 
 import { CurrencyTabs } from "@/components/currency-tabs";
 import { EmptyState } from "@/components/empty-state";
@@ -7,6 +8,7 @@ import { CategoryBars } from "@/components/metrics/category-bars";
 import { CategoryDrill } from "@/components/metrics/category-drill";
 import { KpiCards } from "@/components/metrics/kpi-cards";
 import { MetricsFilters } from "@/components/metrics/metrics-filters";
+import { PeriodPersistence } from "@/components/metrics/period-persistence";
 import { PeriodSelector } from "@/components/metrics/period-selector";
 import { TrendChart } from "@/components/metrics/trend-chart";
 import { PageHeader } from "@/components/page-header";
@@ -24,6 +26,10 @@ import { resolvePeriod } from "@/lib/domain/periods";
 import { describeTransactions } from "@/lib/domain/transactions";
 import { supportedCurrencies } from "@/lib/domain/types";
 import { metricsHref } from "@/lib/metrics-url";
+import {
+  METRICS_PERIOD_COOKIE_NAME,
+  parseStoredMetricsPeriod,
+} from "@/lib/preferences";
 import {
   categoryParamToDrill,
   metricsSearchParamsSchema,
@@ -46,10 +52,32 @@ export default async function MetricsPage({
 }) {
   const { supabase } = await requireUser();
   const today = todayInBogota();
-  const params = metricsSearchParamsSchema.parse(await searchParams);
+  const rawParams = await searchParams;
+  const params = metricsSearchParamsSchema.parse(rawParams);
+
+  // A URL that names any period —valid or not— counts as explicit, so the
+  // cookie can never override what the user deliberately placed there.
+  const urlNamesPeriod =
+    rawParams.p !== undefined ||
+    rawParams.desde !== undefined ||
+    rawParams.hasta !== undefined;
+  const cookieStore = await cookies();
+  const storedPeriod = urlNamesPeriod
+    ? null
+    : parseStoredMetricsPeriod(
+        cookieStore.get(METRICS_PERIOD_COOKIE_NAME)?.value,
+      );
 
   const resolution = resolvePeriod(
-    { preset: params.p, from: params.desde, to: params.hasta },
+    urlNamesPeriod
+      ? { preset: params.p, from: params.desde, to: params.hasta }
+      : storedPeriod
+        ? {
+            preset: storedPeriod.p,
+            from: storedPeriod.desde,
+            to: storedPeriod.hasta,
+          }
+        : { preset: "mes" },
     today,
   );
   const rangeError = resolution.ok ? undefined : resolution.error;
@@ -218,6 +246,12 @@ export default async function MetricsPage({
       ) : (
         <>
           <div className="space-y-3">
+            <PeriodPersistence
+              explicit={urlNamesPeriod && resolution.ok}
+              preset={period.preset}
+              from={period.from}
+              to={period.to}
+            />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <PeriodSelector
                 preset={period.preset}
