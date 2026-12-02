@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Kakei is a personal household ledger: Next.js 16 App Router + Supabase (Postgres, Auth, RLS), TypeScript, and Tailwind v4. The UI is Spanish and amounts are COP. The app lives in `kakei/`; the repo root has no `package.json`. Run app commands from `kakei/`.
+Kakei is a personal household ledger: Next.js 16 App Router + Supabase (Postgres, Auth, RLS), TypeScript, and Tailwind v4. The UI is Spanish; COP is the default currency. The app lives in `kakei/`; the repo root has no `package.json`. Run app commands from `kakei/`.
 
-Out of scope per `kakei/PRODUCT.md`: lending, multi-currency, bank sync, and budgets. Don't add them without an explicit request.
+Out of scope per `kakei/PRODUCT.md`: lending, bank sync, and budgets. Don't add them without an explicit request.
 
 ## Commands
 
@@ -40,7 +40,7 @@ Use `getClaims()` (as in `kakei/src/lib/auth.ts`) to verify identity; don't use 
 - Financial rules live in Postgres, not TypeScript. Balances come from `account_balances`; monthly totals from `monthly_summaries`; usage counts from `category_usage` and `tag_usage`; period analytics for `/metricas` from the `get_period_analytics` RPC. Balances are never stored, and the browser never sums the ledger itself.
 - `get_period_analytics(p_from, p_to, p_prev_from, p_prev_to, p_bucket, p_account_id, p_category_id, p_uncategorized)` returns every aggregate for one period plus a comparable window. Transfers are excluded everywhere; donations are their own column instead of being folded into expenses. `bucket` is `day`/`week`/`month`, weeks start on Monday, and the returned series is zero-filled. `/metricas` decides the window and the bucket in TypeScript (`src/lib/domain/periods.ts`), the RPC only aggregates the range it is given.
 - Create transactions through the `create_transaction_with_tags` RPC so the movement and its tag links commit atomically. Don't insert `transactions` and `transaction_tags` separately.
-- Amounts are positive `NUMERIC(16,2)`, single-currency COP. The app passes validated decimal strings to Postgres; never round-trip an amount through a float before writing. `Number(...)` is for display/aggregation only.
+- Amounts are positive `NUMERIC(16,2)`; each account holds one currency and totals are never summed across currencies. The app passes validated decimal strings to Postgres; never round-trip an amount through a float before writing. `Number(...)` is for display/aggregation only.
 - In the UI, "delete" means archive (`archived_at`) for accounts, categories, and tags: history keeps its names and archived rows can't be used in new movements. Closing an account requires exactly zero balance (`archive_account`).
 - Every public table has RLS scoped to `(select auth.uid()) = owner_id`; cross-user references are blocked by composite `(id, owner_id)` foreign keys. New tables need RLS enabled, policies, grants to `authenticated`, and `revoke ... from anon`. Views use `security_invoker = true`.
 - Actions map Postgres errors to Spanish messages: `KA001`–`KA007`, `P0002`, plus `23503`, `23505`, `23514`. Handle new codes where they can be raised.
