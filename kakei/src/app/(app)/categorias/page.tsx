@@ -32,7 +32,7 @@ export default async function CategoriesPage() {
         description="Clasifica lo que entra y lo que sale. Los nombres no se repiten y cada categoría pertenece a un solo lado del libro."
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <CategoryPanel kind="expense" categories={expenseCategories} />
         <CategoryPanel kind="income" categories={incomeCategories} />
       </div>

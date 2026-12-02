@@ -146,7 +146,7 @@ export function CategoryDrill({
         </div>
       </div>
 
-      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-start">
+      <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:items-start">
         <div className="rounded-lg border border-border bg-card shadow-kcard p-4">
           <p className="text-[11.5px] text-muted-foreground">
             Total de {categoryMetricLabels[metric].toLowerCase()}

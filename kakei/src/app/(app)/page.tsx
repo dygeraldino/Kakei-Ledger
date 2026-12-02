@@ -4,6 +4,7 @@ import { ArrowRight, Plus } from "lucide-react";
 
 import { CurrencyTabs } from "@/components/currency-tabs";
 import { AccountLine } from "@/components/finance/account-card";
+import { CurrencyNote } from "@/components/finance/currency-note";
 import { MonthlySummaryStrip } from "@/components/finance/monthly-summary";
 import { TransactionActionsProvider } from "@/components/finance/transaction-actions";
 import { TransactionList } from "@/components/finance/transaction-list";
@@ -167,7 +168,7 @@ export default async function DashboardPage({
         }
       />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <section>
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-[15px] font-semibold text-foreground">
@@ -211,19 +212,30 @@ export default async function DashboardPage({
         </section>
 
         <section className="min-w-0">
-          <div className="flex items-baseline justify-between gap-4">
+          <div className="flex items-center justify-between gap-4">
             <h2 className="text-[15px] font-semibold text-foreground">
               Tus cuentas
               <span className="ml-1 font-normal text-muted-foreground">
                 · {currency}
               </span>
             </h2>
-            <Link
-              href="/cuentas"
-              className="text-[11.5px] text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Gestionar
-            </Link>
+            <div className="flex items-center gap-3">
+              {otherCurrencies.length > 0 && (
+                <CurrencyNote
+                  variant="onLight"
+                  label="Por qué una moneda a la vez"
+                >
+                  El resumen muestra una moneda a la vez; los saldos de monedas
+                  distintas nunca se suman.
+                </CurrencyNote>
+              )}
+              <Link
+                href="/cuentas"
+                className="text-[11.5px] text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Gestionar
+              </Link>
+            </div>
           </div>
 
           <div className="mt-3 rounded-lg border border-border bg-card p-5 shadow-kcard">
@@ -258,11 +270,6 @@ export default async function DashboardPage({
                 .
               </p>
             )}
-
-            <p className="mt-4 border-t border-border pt-3 text-[11px] leading-5 text-muted-foreground">
-              Los saldos derivan de tus movimientos, nunca se guardan como un
-              número aparte. Cada moneda se muestra por separado.
-            </p>
           </div>
         </section>
       </div>

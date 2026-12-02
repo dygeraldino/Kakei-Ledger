@@ -8,7 +8,7 @@ web
 
 ## Users
 
-A person managing their household finances in Colombia who keeps their money in cash, bank accounts, and digital wallets. They open Kakei often to record a day's expense or income and, less often, to check how much they have and where the month's money went. The interface is in Spanish and amounts are in Colombian pesos (COP).
+A person managing their household finances in Colombia who keeps their money in cash, bank accounts, and digital wallets. They open Kakei often to record a day's expense or income and, less often, to check how much they have and where the month's money went. The interface is in Spanish, and Colombian pesos (COP) is the default currency.
 
 ## Product Purpose
 
@@ -22,7 +22,7 @@ A small, exact ledger: balances are computed in Postgres from transactions, inte
 
 - Next.js 16 web application (App Router), local Supabase during development, Docker for the app.
 - Desktop and mobile browsers; the same account and the same data on both.
-- Single currency: COP. Accounts can be of type bank, cash, or wallet.
+- Multi-currency: each account holds one currency (COP by default), and every total is shown per currency — amounts of different currencies are never summed.
 - Categories are either income or expense; a transfer carries no category.
 - Tags cut across categories and a movement can carry several. They apply to income, expense, and donation, never to transfers.
 - Work happens in short sessions: add a transaction, look at the summary, leave.
@@ -30,16 +30,16 @@ A small, exact ledger: balances are computed in Postgres from transactions, inte
 ## Capabilities and Constraints
 
 - Email and password authentication via Supabase Auth. There is no profiles table; `auth.uid()` identifies the owner.
-- Accounts have a name, type, COP currency, and optional notes.
+- Accounts have a name, type, currency, and optional notes.
 - Income or expense categories, with a unique name per user (case-insensitive). Categories can be renamed; removing one archives it, so history keeps its name, and creating the same name restores the same category.
 - Transaction types: income, expense, donation, and transfer. Amounts are always positive, `NUMERIC(16,2)`.
 - Movements can be edited (type, amount, account, category, date, note, and tags) or deleted. Deleting reverses the movement's effect on every affected balance; a movement that names a closed account can be annotated but not rebalanced or deleted.
-- Transfer: a single row with distinct source and destination accounts, no category.
+- Transfer: a single row with distinct source and destination accounts, no category. A transfer stays within one currency; an exchange moves money between accounts of different currencies.
 - Accounts close only when their derived balance is exactly zero. Closed accounts keep naming their history and disappear from new-entry forms.
 - Tags: user-owned, unique by name, many-to-many with movements. Archived tags keep naming history and are restored by creating the same name.
 - Balances computed in the `account_balances` view; never stored.
 - Metrics (`/metricas`): period analytics with a comparable previous window, a zero-filled trend by day, week (Monday), or month, a category breakdown with drill-down to the underlying movements, and an account filter. Transfers are excluded; donations are shown apart from expenses and still reduce the net balance. Period windows and their comparison are resolved client-side in `src/lib/domain/periods.ts`; the aggregation itself is one Postgres RPC.
-- No lending, no multi-currency, no bank sync, no budgets in this version.
+- No lending, no bank sync, no budgets in this version.
 - Interface in Spanish; dates and currency follow Colombian conventions.
 
 ## Brand Commitments
