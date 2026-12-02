@@ -36,7 +36,7 @@ export function MetricsFilters({
       <form
         method="get"
         action="/metricas"
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,15rem)_auto] lg:items-end"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,15rem)_auto] lg:items-end"
       >
         {/* Applying the form always means a custom range. */}
         <input type="hidden" name="p" value="custom" />

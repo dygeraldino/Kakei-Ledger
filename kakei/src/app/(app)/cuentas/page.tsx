@@ -53,7 +53,13 @@ export default async function AccountsPage() {
                     </p>
                   </div>
                 ))}
-                {groups.length > 1 && <CurrencyNote />}
+                {groups.length > 1 && (
+                  <CurrencyNote label="Por qué hay un total por moneda">
+                    Los saldos se agrupan por moneda y cada una muestra su
+                    propio total. Sumar monedas distintas no daría una cifra
+                    con sentido, así que no existe un total combinado.
+                  </CurrencyNote>
+                )}
               </>
             )}
           </div>
@@ -65,7 +71,7 @@ export default async function AccountsPage() {
             description="Usa «Nueva cuenta» para abrir la primera. Puede ser un banco, el efectivo que llevas contigo o una billetera digital."
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {accounts.map((account) => (
               <AccountCard
                 key={account.id}

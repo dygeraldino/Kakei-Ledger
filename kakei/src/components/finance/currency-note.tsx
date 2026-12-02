@@ -1,17 +1,27 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import { CircleQuestionMark } from "lucide-react";
 
+import { cn } from "@/lib/utils";
+
+type CurrencyNoteVariant = "onDark" | "onLight";
+
 /**
- * The "?" in the bottom-right corner of the per-currency totals band on
- * /cuentas. One total per currency is a rule of the ledger
- * (`balancesByCurrency`), but it only needs explaining once a second currency
- * exists, so the page renders this only when there are several groups. The
- * copy answers the question the icon raises: why there is no combined total.
+ * A small "?" that explains, on hover or keyboard focus, why a surface shows
+ * one total per currency. `onDark` sits in the bottom-right corner of the dark
+ * summary band on /cuentas; `onLight` sits inline on a light card.
  */
-export function CurrencyNote() {
+export function CurrencyNote({
+  label,
+  children,
+  variant = "onDark",
+}: {
+  label: string;
+  children: ReactNode;
+  variant?: CurrencyNoteVariant;
+}) {
   // Base UI does not wire the popup's id/role on its own for tooltips, so the
   // trigger's description is declared here (the reference dangles harmlessly
   // while the popup is unmounted).
@@ -20,9 +30,14 @@ export function CurrencyNote() {
   return (
     <TooltipPrimitive.Root>
       <TooltipPrimitive.Trigger
-        aria-label="Por qué hay un total por moneda"
+        aria-label={label}
         aria-describedby={noteId}
-        className="absolute right-3 bottom-3 flex size-6 cursor-help items-center justify-center rounded-full text-sidebar-foreground/80 transition-colors outline-none hover:text-sidebar-primary focus-visible:ring-3 focus-visible:ring-sidebar-ring/50"
+        className={cn(
+          "flex size-6 cursor-help items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-3",
+          variant === "onDark"
+            ? "absolute right-3 bottom-3 text-sidebar-foreground/80 hover:text-sidebar-primary focus-visible:ring-sidebar-ring/50"
+            : "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50",
+        )}
       >
         <CircleQuestionMark aria-hidden="true" className="size-4" />
       </TooltipPrimitive.Trigger>
@@ -38,9 +53,7 @@ export function CurrencyNote() {
             role="tooltip"
             className="max-w-[15rem] origin-(--transform-origin) rounded-lg bg-popover px-3 py-2 text-xs leading-5 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-[side=top]:slide-in-from-bottom-2 data-[side=bottom]:slide-in-from-top-2"
           >
-            Los saldos se agrupan por moneda y cada una muestra su propio
-            total. Sumar monedas distintas no daría una cifra con sentido,
-            así que no existe un total combinado.
+            {children}
           </TooltipPrimitive.Popup>
         </TooltipPrimitive.Positioner>
       </TooltipPrimitive.Portal>

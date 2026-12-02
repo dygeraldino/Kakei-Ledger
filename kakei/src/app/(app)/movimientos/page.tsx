@@ -71,7 +71,7 @@ export default async function MovementsPage({
         description="Registra lo que entra y lo que sale. El saldo de la cuenta se actualiza en el acto."
       />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <section className="order-2 space-y-5 lg:order-1">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-[15px] font-semibold text-foreground">El libro</h2>
