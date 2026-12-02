@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
     staleTimes: {
       dynamic: 300,
     },
+    // Security upgrade policy for the `next upgrade` reminders shown by
+    // `next dev`/`next build`: move to the latest safe release in the current
+    // major. This is Next.js' default; kept explicit so reminders keep working.
+    agentUpgrade: "security",
   },
   turbopack: {
     rules: {
